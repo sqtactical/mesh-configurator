@@ -86,10 +86,22 @@ tr[data-ref]:hover td { background: #1c2521; }
   #panel { width: 300px; min-width: 300px; }
   #viewbar { flex-direction: column; align-items: flex-end; }
 }
+/* Móvil: vista 3D fija arriba y el panel debajo con su propio scroll */
 @media (max-width: 640px) {
-  body { flex-direction: column-reverse; overflow: auto; }
-  #panel { width: 100%; height: auto; min-width: 0; }
-  #view { height: 55vh; flex: none; }
+  html, body { height: 100vh; height: 100dvh; }
+  body { flex-direction: column; overflow: hidden; }
+  #view { order: -1; flex: none; height: 42vh; height: 42dvh; border-bottom: 1px solid var(--line); }
+  #panel { width: 100%; min-width: 0; height: auto; flex: 1; min-height: 0; border-right: none; overflow-y: auto; }
+  header { padding: 10px 14px 2px; }
+  h1 { font-size: 17px; }
+  .sub { display: none; }
+  #tabs { padding: 0 6px; position: sticky; top: 0; z-index: 2; background: var(--panel); }
+  #tabs button { padding: 9px 4px; }
+  .tab { padding: 12px 14px; flex: none; overflow: visible; }
+  footer { padding: 6px 14px; font-size: 11px; }
+  #viewbar { top: 8px; right: 8px; left: 8px; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  #viewbar button, #viewbar label { padding: 4px 8px; font-size: 12px; }
+  .nav button { padding: 9px 12px; }
 }
 
 select { width: 100%; font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }

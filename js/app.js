@@ -63,6 +63,8 @@ function resize() {
   camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+// en móvil la barra del navegador cambia el alto del contenedor sin disparar siempre 'resize'
+new ResizeObserver(resize).observe(canvas.parentElement);
 
 // ---------- piezas ----------
 const pinsOf = ref => {
