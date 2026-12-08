@@ -1,12 +1,14 @@
 # Añadir una placa
 
+> Guía paso a paso para contribuir: [CONTRIBUTING.md](../CONTRIBUTING.md). Plantilla: [`_template/`](_template/). Este fichero es la referencia técnica.
+
 1. **Exporta los Gerbers** de cada versión de la placa.
    - EasyEDA: el ZIP incluye `FlyingProbeTesting.json`, con los pines de cada componente y su red.
    - KiCad: no trae datos de componentes; los pines salen de los taladros y pads (`holes` y `pads` en el JSON), o los pones a mano con `pins: [[x, y], …]` en la pieza.
 2. **Genera las texturas y los pines**:
 
    ```powershell
-   npm i gerber-to-svg gerber-parser gerber-plotter whats-that-gerber @resvg/resvg-js
+   cd tools; npm install; cd ..
    node tools/build-assets.js <carpeta-con-gerbers> <placa> <idVersion>
    ```
 

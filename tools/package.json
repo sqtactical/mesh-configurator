@@ -1,0 +1,17 @@
+{
+  "name": "mesh-configurator-tools",
+  "private": true,
+  "description": "Herramientas para añadir placas: Gerbers a texturas y pines, y comprobación de placas",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "check": "node check-boards.mjs",
+    "check:template": "node check-boards.mjs --template"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "gerber-parser": "^4.2.7",
+    "gerber-plotter": "^4.2.7",
+    "gerber-to-svg": "^4.2.8",
+    "whats-that-gerber": "^4.2.7"
+  }
+}

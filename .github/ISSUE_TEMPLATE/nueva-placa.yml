@@ -1,0 +1,73 @@
+name: Proponer una placa
+description: Quieres que tu PCB esté en el configurador pero prefieres no programarla tú.
+title: "[Placa] "
+labels: ["placa nueva"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Si te animas a añadirla tú mismo, mira CONTRIBUTING.md y abre directamente un pull request.
+        Si no, rellena esto y lo vemos.
+  - type: input
+    id: name
+    attributes:
+      label: Nombre de la placa
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Repositorio con los Gerbers
+      description: Tiene que ser público y con una licencia que permita usarlos.
+      placeholder: https://github.com/usuario/repositorio
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Permiso
+      options:
+        - label: La placa es mía o su autor está de acuerdo en que se añada.
+          required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Herramienta de diseño
+      options: [EasyEDA, KiCad, Otra]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versiones a incluir (y cuáles están testeadas)
+      placeholder: "V1.0 (testeada), V1.1 (en pruebas)"
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Opciones de montaje
+      description: Radios que admite, reguladores, sensores, GPS, pantalla, alimentación… y qué es incompatible con qué.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Orden de montaje
+      description: Paso a paso, de lo más bajo a lo más alto. Indica qué va por la cara de abajo y los avisos importantes.
+      placeholder: |
+        1. Resistencias del divisor (R1 1M, R2 680k)
+        2. Radio E22P
+        3. Pines del Pro Micro por la cara de abajo…
+    validations:
+      required: true
+  - type: textarea
+    id: bom
+    attributes:
+      label: BOM y enlaces de compra
+      description: Si ya está en el README de tu repositorio, basta con decirlo.
+  - type: textarea
+    id: photos
+    attributes:
+      label: Fotos
+      description: Fotos de la placa montada o de pasos concretos (opcional).

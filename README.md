@@ -19,7 +19,7 @@ La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede
 | Scho Ka Mesh | V1.0 | [sqtactical/Scho-Ka-Mesh](https://github.com/sqtactical/Scho-Ka-Mesh) |
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
 
-Para añadir otra placa, mira [boards/README.md](boards/README.md).
+¿Quieres añadir tu placa? Mira [CONTRIBUTING.md](CONTRIBUTING.md): puedes proponerla con un issue o añadirla tú con un pull request partiendo de [la plantilla](boards/_template/board.js).
 
 ## Estructura
 

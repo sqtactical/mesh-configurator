@@ -1,0 +1,22 @@
+name: Error en una placa o en el configurador
+description: Una pieza mal colocada, un paso equivocado, un fallo del BOM o de la página.
+title: "[Error] "
+labels: ["error"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Enlace a la configuración
+      description: Botón "Copiar enlace de esta configuración" en la pestaña Configurar.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué está mal y qué debería salir
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Capturas
