@@ -1,0 +1,376 @@
+// Modelos 3D simplificados de los componentes.
+// Convenciones locales de cada pieza: origen en el centro de su rectángulo sobre la cara de la placa,
+// +y hacia fuera de la placa, x = eje x de la placa, z = −(eje y de la placa) (en la cara inferior: +y de placa).
+// ctx.pins: pines de la pieza en coordenadas locales { x, z, th }.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ---------- materiales y texturas ----------
+const texCache = new Map();
+export function labelTex(lines, { bg = '#c8cbd0', fg = '#3a3d42', aspect = 2, size = 0.22, rot = 0 } = {}) {
+  const key = JSON.stringify([lines, bg, fg, aspect, size, rot]);
+  if (texCache.has(key)) return texCache.get(key);
+  const W = 512, H = Math.max(64, Math.round(W / aspect));
+  const c = document.createElement('canvas');
+  const [cw, ch] = rot ? [H, W] : [W, H];
+  c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, cw, ch);
+  if (rot) { x.translate(cw / 2, ch / 2); x.rotate(rot); x.translate(-W / 2, -H / 2); }
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const s0 = H * size, lh = s0 * 1.3;
+  const y0 = H / 2 - ((lines.length - 1) * lh) / 2;
+  lines.forEach((l, i) => {
+    x.font = `${i === 0 ? 700 : 500} ${i === 0 ? s0 : s0 * 0.75}px "Segoe UI", Arial, sans-serif`;
+    x.fillText(l, W / 2, y0 + i * lh, W * 0.92);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  texCache.set(key, t);
+  return t;
+}
+
+export function kit() {
+  const cache = new Map();
+  const M = (color, o = {}) => {
+    const k = color + '|' + JSON.stringify(o, (kk, v) => (v && v.isTexture ? v.uuid : v));
+    if (!cache.has(k)) cache.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o }));
+    return cache.get(k);
+  };
+  return {
+    M,
+    black: () => M(0x18191b, { roughness: 0.45 }),
+    plastic: () => M(0x101011, { roughness: 0.7 }),
+    metal: () => M(0xd0d4d9, { metalness: 1, roughness: 0.3 }),
+    tin: () => M(0xe4e6e8, { metalness: 1, roughness: 0.16 }),
+    gold: () => M(0xdcb662, { metalness: 1, roughness: 0.28 }),
+    pcb: c => M(c, { roughness: 0.42 }),
+    tex: t => M(0xffffff, { map: t, roughness: 0.5 }),
+    texMetal: t => M(0xffffff, { map: t, metalness: 0.85, roughness: 0.35 }),
+  };
+}
+
+// ---------- primitivas ----------
+function add(g, geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }
+export const box = (g, w, h, d, mat, x = 0, y = 0, z = 0) => add(g, new THREE.BoxGeometry(w, h, d), mat, x, y + h / 2, z);
+export function rbox(g, w, h, d, r, mat, x = 0, y = 0, z = 0) {
+  r = Math.max(0.01, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01));
+  return add(g, new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y + h / 2, z);
+}
+// caja con una textura sólo en la cara superior
+export function lbox(g, w, h, d, side, top, x = 0, y = 0, z = 0) {
+  return add(g, new THREE.BoxGeometry(w, h, d), [side, side, top, side, side, side], x, y + h / 2, z);
+}
+// cilindro vertical (base en y) o tumbado en 'x'/'z' (centro en y)
+export function cyl(g, r, h, mat, x = 0, y = 0, z = 0, axis = 'y', rTop = r, seg = 32) {
+  const m = add(g, new THREE.CylinderGeometry(rTop, r, h, seg), mat, x, axis === 'y' ? y + h / 2 : y, z);
+  if (axis === 'z') m.rotation.x = Math.PI / 2;
+  if (axis === 'x') m.rotation.z = Math.PI / 2;
+  return m;
+}
+// circuito integrado SOIC/SOT con patillas
+function ic(g, k, x, y, z, bw, bd, n, { h = 1.4, rot = false } = {}) {
+  const [W, D] = rot ? [bd, bw] : [bw, bd];
+  box(g, W, h, D, k.black(), x, y, z);
+  box(g, W * 0.3, 0.02, W * 0.3 > 1 ? 0.3 : 0.2, k.M(0x444444), x - W * 0.3, y + h, z + D * 0.3);
+  const per = n / 2, pitch = (rot ? D : W) / per;
+  for (let i = 0; i < per; i++) {
+    const o = -((per - 1) * pitch) / 2 + i * pitch;
+    for (const s of [-1, 1]) {
+      if (rot) box(g, 0.7, 0.25, 0.35, k.tin(), x + s * (W / 2 + 0.3), y, z + o);
+      else box(g, 0.35, 0.25, 0.7, k.tin(), x + o, y, z + s * (D / 2 + 0.3));
+    }
+  }
+}
+function smd(g, k, x, y, z, w = 1.6, d = 0.8, color = 0x8a6a45, rot = false) {
+  const [W, D] = rot ? [d, w] : [w, d];
+  box(g, W, 0.5, D, k.M(color, { roughness: 0.5 }), x, y, z);
+  for (const s of [-1, 1]) box(g, rot ? W : W * 0.22, 0.52, rot ? D * 0.22 : D, k.tin(), rot ? x : x + s * W * 0.39, y, rot ? z + s * D * 0.39 : z);
+}
+function inductor(g, k, x, y, z, s, h, label = '100') {
+  const top = k.tex(labelTex([label], { bg: '#202123', fg: '#9a9ca0', aspect: 1, size: 0.3 }));
+  rbox(g, s, h, s, s * 0.12, k.M(0x232426, { roughness: 0.75 }), x, y, z);
+  lbox(g, s * 0.8, 0.02, s * 0.8, k.black(), top, x, y + h, z);
+}
+function ecap(g, k, x, y, z, r, h) {
+  cyl(g, r, h - 0.4, k.M(0x1d2433, { roughness: 0.35 }), x, y, z);
+  cyl(g, r * 0.97, 0.4, k.metal(), x, y + h - 0.4, z);
+  box(g, r * 0.25, h - 0.42, 0.3, k.M(0xc7b26b), x - r * 0.9, y, z);
+}
+function trimmer(g, k, x, y, z) {
+  box(g, 6.6, 4.6, 4.8, k.M(0x2a5fbf, { roughness: 0.5 }), x, y, z);
+  cyl(g, 1.1, 1.4, k.M(0xc9a24a, { metalness: 1, roughness: 0.3 }), x - 2, y + 4.6, z);
+  box(g, 1.7, 0.2, 0.35, k.M(0x6b5320), x - 2, y + 5.9, z);
+}
+function led(g, k, x, y, z, c) { box(g, 1.6, 0.6, 0.8, k.M(c, { roughness: 0.2, emissive: c, emissiveIntensity: 0.15 }), x, y, z); }
+function ipex(g, k, x, y, z) {
+  box(g, 3, 0.4, 3, k.tin(), x, y, z);
+  cyl(g, 1.0, 1.2, k.metal(), x, y + 0.4, z);
+  cyl(g, 0.35, 1.25, k.gold(), x, y + 0.4, z);
+}
+// pin pasante: atraviesa la placa (y negativo = otra cara) y lleva su soldadura allí
+function pinStub(g, k, x, z, top, bottom = 1.0) {
+  box(g, 0.64, top + 1.6 + bottom, 0.64, k.gold(), x, -1.6 - bottom, z);
+  const c = cyl(g, 0.3, 0.75, k.tin(), x, -1.6 - 0.75, z, 'y', 1.05, 14); // filete cónico
+  return c;
+}
+
+// Tira macho estándar: corto 3 mm, separador 2.5 mm, largo 6 mm. Con el largo dentro de la PCB (1.6 mm)
+// y a ras por abajo, el separador queda a 4.4 mm de la placa y la punta a ~9.9 mm.
+const SPACER_Y = 6 - 1.6, HDR_TOP = SPACER_Y + 2.5 + 3;
+
+// ---------- modelos ----------
+export const MODELS = {
+  none() {},
+
+  resistor(g, w, d, p, k) {
+    const top = k.tex(labelTex([p.text || ''], { bg: '#121314', fg: '#e8e8e8', aspect: 2, size: 0.42 }));
+    lbox(g, w * 0.64, 0.55, d * 0.8, k.black(), top);
+    for (const s of [-1, 1]) box(g, w * 0.17, 0.57, d * 0.82, k.tin(), s * (w / 2 - w * 0.1));
+  },
+
+  // condensador de tántalo caja B (3528): cuerpo amarillo, banda en el lado + (pad de 5 V)
+  cap(g, w, d, p, k, ctx) {
+    const plus = ctx.pins.find(q => q.net === '5V');
+    const s = plus && plus.x < 0 ? -1 : 1;
+    rbox(g, 3.5, 1.9, 2.8, 0.12, k.M(0xd9a520, { roughness: 0.55 }));
+    box(g, 0.7, 1.92, 2.82, k.M(0x7a4a12, { roughness: 0.5 }), s * 1.25);
+    for (const t of [-1, 1]) box(g, 0.5, 1.0, 2.2, k.tin(), t * 1.85, 0, 0);
+  },
+
+  button(g, w, d, p, k) {
+    box(g, 3.6, 0.9, 2.8, k.M(0x2b2c2f), 0, 0, 0);
+    box(g, 3.7, 0.35, 2.9, k.metal(), 0, 0.9, 0);
+    cyl(g, 0.75, 0.55, k.black(), 0, 1.25, 0);
+    for (const s of [-1, 1]) box(g, 0.9, 0.3, 1.4, k.tin(), s * 2.1, 0, 0);
+  },
+
+  // SS12D10: deslizante 12,7 × 6,7 mm, patas a 4,8 mm, palanca de 4 mm
+  switch(g, w, d, p, k, ctx) {
+    box(g, 12.7, 1.4, 6.7, k.plastic(), 0, 0, 0);
+    rbox(g, 12.7, 5.2, 6.7, 0.3, k.metal(), 0, 1.4, 0);
+    for (const s of [-1, 1]) box(g, 2.2, 1.6, 0.4, k.metal(), s * 4.2, 0.2, 3.45);
+    box(g, 3.2, 0.3, 2.2, k.M(0x2a2a2a), 0, 6.6, 0);
+    box(g, 1.8, 4.0, 1.9, k.black(), 0.8, 6.6, 0);
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.2, 0.3);
+  },
+
+  jumper(g, w, d, p, k, ctx) {
+    // puente de estaño: cubre el pad central y el elegido
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 10), k.tin());
+    if (p.three) {
+      const dir = ctx.bridge === 'up' ? -1 : ctx.bridge === 'down' ? 1 : 0;
+      m.scale.set(w * 0.75, 0.55, d * 0.55); m.position.set(0, 0.12, dir * d * 0.2);
+    } else { m.scale.set(w * 0.85, 0.55, d * 0.8); m.position.y = 0.12; }
+    g.add(m);
+  },
+
+  // ---- Pro Micro y pines ----
+  promicro(g, w, d, p, k, ctx) {
+    // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo
+    const y = !ctx.flags.spacerOff ? SPACER_Y + 2.5 : ctx.cfg.socket ? 8.8 : 1.0, t = 1.0;
+    const top = k.tex(labelTex(['nRF52840'], { bg: '#121315', fg: '#2a2b2e', aspect: w / d, size: 0.12 }));
+    rbox(g, w, t, d, 0.4, k.pcb(0x141517), 0, y, 0);
+    lbox(g, w - 1, 0.01, d - 4.5, k.pcb(0x141517), top, 0, y + t, 0);
+    // pads con agujero + soldadura
+    for (const q of ctx.pins) {
+      cyl(g, 0.85, t + 0.04, k.gold(), q.x, y - 0.02, q.z, 'y', 0.85, 16);
+      cyl(g, 0.8, 0.7, k.tin(), q.x, y + t, q.z, 'y', 0.25, 16);
+    }
+    // USB-C
+    rbox(g, 7.4, 3.1, 9.0, 1.2, k.metal(), -w / 2 + 3.3, y + t, 0);
+    box(g, 0.2, 1.6, 7.2, k.M(0x0b0b0b), -w / 2 - 0.42, y + t + 0.75, 0);
+    // QFN nRF52840, cristales, reguladores, pasivos
+    rbox(g, 7, 0.85, 7, 0.1, k.M(0x1c1c1e, { roughness: 0.35 }), 4.5, y + t, 0.5);
+    rbox(g, 3.2, 0.8, 2.5, 0.2, k.metal(), -3.2, y + t, 3.4);
+    rbox(g, 2.0, 0.6, 1.2, 0.15, k.metal(), -1.0, y + t, -4.6);
+    ic(g, k, -6.5, y + t, -3.6, 2.9, 1.6, 6, { h: 1 });
+    ic(g, k, -2.0, y + t, -0.8, 2.9, 1.6, 6, { h: 1 });
+    box(g, 3.2, 1.2, 1.6, k.M(0x8f2f2a, { roughness: 0.45 }), w / 2 - 3.5, y + t, -5.2);
+    led(g, k, -9.8, y + t, -5.4, 0xff4422);
+    led(g, k, -9.8, y + t, 5.4, 0x33ff66);
+    [[0.5, -5.5], [1.6, 5.4], [-4.8, 0.6], [9.5, 4.8], [10.5, -3.5], [-0.5, 3.6], [8.2, -5.2]].forEach(([a, b], i) =>
+      smd(g, k, a, y + t, b, 1.0, 0.5, i % 2 ? 0x7b5e3d : 0x1c1c1c, i % 3 === 0));
+    for (const [a, b] of [[w / 2 - 6.5, -2.5], [w / 2 - 6.5, 0], [w / 2 - 6.5, 2.5]]) cyl(g, 0.8, t + 0.04, k.gold(), a, y - 0.02, b, 'y', 0.8, 16);
+    if (ctx.cfg.socket) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
+  },
+
+  // Lado LARGO dentro de la PCB, a ras de la cara inferior (que queda plana); separador por encima
+  // de la placa y lado corto arriba, donde se apoya el Pro Micro. Se suelda por la cara de arriba.
+  maleHeaders(g, w, d, p, k, ctx) {
+    const pm = !ctx.cfg.socket && ctx.flags.trimmed ? 2.6 : ctx.cfg.socket && ctx.flags.spacerOff ? 8.3 : HDR_TOP;
+    for (const q of ctx.pins) {
+      box(g, 0.64, pm + 1.6, 0.64, k.gold(), q.x, -1.6, q.z);
+      if (ctx.flags.pinsSoldered) cyl(g, 0.95, 0.7, k.tin(), q.x, 0, q.z, 'y', 0.3, 14);
+    }
+  },
+  spacer(g, w, d, p, k, ctx) {
+    for (const z of rows(ctx.pins)) {
+      const xs = ctx.pins.filter(q => Math.abs(q.z - z) < 0.1).map(q => q.x);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      box(g, x1 - x0 + 2.54, 2.5, 2.5, k.plastic(), (x0 + x1) / 2, SPACER_Y, z);
+    }
+  },
+  femaleHeaders(g, w, d, p, k, ctx) {
+    for (const z of rows(ctx.pins)) {
+      const xs = ctx.pins.filter(q => Math.abs(q.z - z) < 0.1).map(q => q.x);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      box(g, x1 - x0 + 2.54, 8.5, 2.54, k.plastic(), (x0 + x1) / 2, 0.3, z);
+      for (const x of xs) {
+        box(g, 0.95, 0.02, 0.95, k.M(0x000000), x, 8.8, z);
+        box(g, 0.64, 1.0, 0.64, k.gold(), x, 0, z); // hueco visible abajo
+      }
+    }
+  },
+
+  bme(g, w, d, p, k, ctx) {
+    const y = 2.5;
+    const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0].x;
+    box(g, 2.5, 2.5, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, (Math.max(...zs) + Math.min(...zs)) / 2);
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    const top = k.tex(labelTex(['GY-BME280', 'VIN  GND  SCL  SDA'], { bg: '#5b2a8c', fg: '#e9dcf5', aspect: w / d, size: 0.13 }));
+    rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x5b2a8c), 0, y, 0);
+    lbox(g, w * 0.55, 0.01, d * 0.5, k.pcb(0x5b2a8c), top, 1.2, y + 1, d * 0.18);
+    rbox(g, 2.5, 0.9, 2.5, 0.15, k.metal(), 3.2, y + 1, -2.2);
+    cyl(g, 0.25, 0.92, k.M(0x111111), 3.6, y + 1, -2.6);
+    smd(g, k, 0.5, y + 1, -3.0, 1, 0.5, 0x7b5e3d);
+    smd(g, k, 0.5, y + 1, -1.6, 1, 0.5, 0x7b5e3d);
+    ic(g, k, -1.5, y + 1, 1.6, 2.9, 1.6, 6, { h: 1 });
+    cyl(g, 1.6, 1.02, k.gold(), w / 2 - 2.2, y - 0.01, d / 2 - 2.2);
+    cyl(g, 1.0, 1.06, k.M(0x0f1412), w / 2 - 2.2, y - 0.02, d / 2 - 2.2);
+  },
+
+  // ---- energía ----
+  mppt(g, w, d, p, k, ctx) {
+    const lift = p.lift ?? 1.6, t = 1.6, y = lift + t;
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, lift + t + 0.5); cyl(g, 1.0, 0.7, k.tin(), q.x, y, q.z, 'y', 0.35, 14); }
+    if (p.variant === 'cn3791') {
+      const zs = ctx.pins.map(q => q.z), xs = ctx.pins.map(q => q.x);
+      box(g, Math.max(...xs) - Math.min(...xs) + 2.54, lift, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zs[0]);
+    }
+    const top = k.tex(labelTex([p.title || 'MPPT', 'IN+  IN−      OUT+  OUT−'], { bg: '#1f4fa6', fg: '#e8eef8', aspect: w / d, size: 0.1 }));
+    rbox(g, w, t, d, 0.5, k.pcb(0x1f4fa6), 0, lift, 0);
+    lbox(g, w * 0.98, 0.01, d * 0.98, k.pcb(0x1f4fa6), top, 0, y, 0);
+    if (p.variant === 'cn3795') {
+      inductor(g, k, 3, y, 0, 10, 5, '220');
+      ecap(g, k, -12, y, -2.5, 3.2, 7); ecap(g, k, 13.5, y, -2.5, 3.2, 7);
+      ic(g, k, -4.5, y, 3, 4.9, 3.9, 8, { rot: true });
+      box(g, 4.3, 2.1, 2.6, k.black(), 9.5, y, 4.5); box(g, 0.6, 2.12, 2.6, k.M(0xdddddd), 11.2, y, 4.5);
+      trimmer(g, k, -12, y, 4.2);
+      led(g, k, 7, y, -5.5, 0xff3322); led(g, k, 9, y, -5.5, 0x22ff55);
+    } else if (p.variant === 'sd30') {
+      inductor(g, k, -6, y, 0, 12, 6, '330');
+      ecap(g, k, 9, y, 4.5, 3.2, 7); ecap(g, k, 9, y, -4.5, 3.2, 7);
+      ic(g, k, 2, y, 0, 4.9, 3.9, 8, { rot: true });
+      trimmer(g, k, 15, y, 0);
+      box(g, 4.3, 2.1, 2.6, k.black(), -15, y, 5.5);
+      led(g, k, 15, y, -6.5, 0xff3322); led(g, k, 15, y, 6.5, 0x22ff55);
+    } else {
+      inductor(g, k, -4, y, -1, 10, 4.5, '100');
+      ecap(g, k, 8, y, -2.5, 3.2, 6.5);
+      ic(g, k, 3, y, 4.5, 4.9, 3.9, 8);
+      box(g, 4.3, 2.1, 2.6, k.black(), -9, y, 6); box(g, 0.6, 2.12, 2.6, k.M(0xdddddd), -7.3, y, 6);
+      led(g, k, 10, y, 4.5, 0xff3322);
+    }
+  },
+
+  boost(g, w, d, p, k, ctx) {
+    const lift = p.lift ?? 0, t = p.variant === 'boost3a' ? 1.6 : 1.0, y = lift + t;
+    for (const q of ctx.pins) {
+      if (q.th) { pinStub(g, k, q.x, q.z, lift + t + 0.5); cyl(g, 0.9, 0.6, k.tin(), q.x, y, q.z, 'y', 0.3, 14); }
+      // pads SMD: el estaño sube desde la placa hasta el pad del módulo (más alto si va boca abajo)
+      else box(g, 2.0, (p.flipped ? lift : 0) + t + 0.08, 2.0, k.tin(), q.x, p.flipped ? -0.02 : lift - 0.02, q.z);
+    }
+    const col = p.variant === 'tps' ? 0x1b5d38 : 0x1f4fa6;
+    const css = '#' + col.toString(16).padStart(6, '0');
+    // boca abajo se ve la cara trasera del módulo (sin componentes)
+    const lines = p.flipped ? [p.title || '', '(cara trasera)'] : [p.title || ''];
+    const top = k.tex(labelTex(lines, { bg: css, fg: '#e6eef5', aspect: w / d, size: 0.12 }));
+    rbox(g, w, t, d, 0.4, k.pcb(col), 0, lift, 0);
+    lbox(g, w * 0.96, 0.01, d * 0.96, k.pcb(col), top, 0, y, 0);
+    if (p.variant === 'tps' && p.flipped) {
+      // componentes hacia la PCB, en el hueco bajo el módulo
+      const c = 0.02;
+      inductor(g, k, 0, c, -4, 4, lift - 0.05, '1R0');
+      ic(g, k, 0, c, 2, 2.0, 1.6, 10, { h: 0.8 });
+      smd(g, k, -2.5, c, 6, 2, 1.2, 0xa07c4f); smd(g, k, 2.5, c, 6, 2, 1.2, 0xa07c4f);
+      smd(g, k, -2.5, c, -9, 2, 1.2, 0xa07c4f); smd(g, k, 2.5, c, -9, 2, 1.2, 0xa07c4f);
+    } else if (p.variant === 'boost3a') {
+      inductor(g, k, 0, y, -3.5, 8, 4, '2R2');
+      ic(g, k, 0, y, 4, 2.9, 1.6, 6, { h: 1 });
+      ecap(g, k, -2.6, y, 7.5, 2.5, 5);
+      smd(g, k, 3, y, 7, 3.2, 1.6, 0xa07c4f);
+    } else if (p.variant === 'hw085') {
+      inductor(g, k, 0, y, -2, 5, 2.8, '4R7');
+      ic(g, k, 0, y, 3.5, 2.9, 1.6, 6, { h: 1 });
+      smd(g, k, -2.5, y, 6.5, 2, 1.2, 0xa07c4f, true); smd(g, k, 2.5, y, 6.5, 2, 1.2, 0xa07c4f, true);
+    } else {
+      // módulo pequeño (mini buck-boost / TPS del derecho)
+      rbox(g, 2.5, 1.2, 2.0, 0.2, k.M(0x2a2b2d), -1.2, y, 0.8);
+      rbox(g, 2.5, 0.8, 2.5, 0.1, k.black(), 1.6, y, -1.6);
+      smd(g, k, 1.6, y, 1.4, 1.6, 0.8, 0xa07c4f, true);
+    }
+  },
+
+  bms(g, w, d, p, k, ctx) {
+    for (const q of ctx.pins) box(g, 2.2, 0.85, 1.8, k.tin(), q.x, -0.02, q.z);
+    rbox(g, w * 0.92, 0.8, d * 0.96, 0.3, k.pcb(0x1f4fa6), 0, 0, 0);
+    ic(g, k, 0, 0.8, -3, 2.9, 1.6, 6, { h: 1, rot: true });
+    ic(g, k, 0, 0.8, 4, 3.0, 4.4, 8, { h: 1, rot: true });
+    smd(g, k, 0, 0.8, -8, 1, 0.5, 0x7b5e3d, true);
+  },
+
+  holder(g, w, d, p, k, ctx) {
+    const P = k.plastic();
+    for (const q of ctx.pins) box(g, 5.5, 0.5, 5.2, k.tin(), q.x, -0.05, q.z);
+    rbox(g, w * 0.94, 1.2, d * 0.92, 0.6, P, 0, 0, 0);
+    for (const s of [-1, 1]) {
+      rbox(g, 1.6, 9, d * 0.84, 0.5, P, s * (w / 2 - 1.3), 0, 0); // laterales
+      rbox(g, w * 0.94, 16, 3.2, 0.6, P, 0, 0, s * (d / 2 - 1.6)); // extremos
+      box(g, 6, 3, 0.5, k.tin(), 0, 0, s * (d / 2 - 1.2)); // lengüeta
+    }
+    // contacto + (−z) plano, − (+z) muelle
+    box(g, 7, 7, 0.4, k.metal(), 0, 3, -(d / 2 - 3.4));
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(3 - i * 0.35, 0.28, 8, 24), k.metal());
+      m.position.set(0, 10.4, d / 2 - 3.6 - i * 0.9); g.add(m);
+    }
+    if (ctx.cfg.cells) {
+      const wrap = labelTex(['18650  Li-ion  3.7V', '⊕  3000 mAh'], { bg: '#2367c9', fg: '#dfe9f7', aspect: 4, size: 0.3, rot: -Math.PI / 2 });
+      const L = 65, r = 9.15, cz = -0.8;
+      const bat = cyl(g, r, L, k.M(0xffffff, { map: wrap, roughness: 0.3 }), 0, 1.3 + r, cz, 'z', r, 48);
+      bat.rotation.y = Math.PI;
+      cyl(g, r * 0.98, 0.6, k.M(0xf2f2f2), 0, 1.3 + r, cz - L / 2 - 0.3, 'z');
+      cyl(g, 3.2, 1.2, k.metal(), 0, 1.3 + r, cz - L / 2 - 1.0, 'z');
+      cyl(g, r * 0.9, 0.4, k.metal(), 0, 1.3 + r, cz + L / 2 + 0.2, 'z');
+    }
+  },
+
+  // ---- radios ----
+  radio(g, w, d, p, k, ctx) {
+    const t = 0.9;
+    for (const q of ctx.pins) {
+      // almenas (medio agujero dorado en el borde) + filete de estaño sobre el pad
+      const onX = Math.abs(Math.abs(q.x) - w / 2) < Math.abs(Math.abs(q.z) - d / 2);
+      const ex = onX ? Math.sign(q.x) * (w / 2) : q.x, ez = onX ? q.z : Math.sign(q.z) * (d / 2);
+      box(g, onX ? 0.5 : 1.0, t + 0.02, onX ? 1.0 : 0.5, k.gold(), ex, 0, ez);
+      box(g, onX ? 1.6 : 1.2, 0.35, onX ? 1.2 : 1.6, k.tin(), ex + (onX ? Math.sign(q.x) * 0.4 : 0), 0, ez + (onX ? 0 : Math.sign(q.z) * 0.4));
+    }
+    rbox(g, w, t, d, 0.2, k.pcb(p.pcb || 0x1d5e3c), 0, 0, 0);
+    const [sx0, sz0, sx1, sz1] = p.shield || [0.06, 0.08, 0.8, 0.92];
+    const sw = w * (sx1 - sx0), sd = d * (sz1 - sz0), cx = -w / 2 + w * (sx0 + sx1) / 2, cz = -d / 2 + d * (sz0 + sz1) / 2;
+    const top = k.texMetal(labelTex(p.text || [p.label], { bg: '#c9ccd1', fg: '#43474d', aspect: sw / sd, size: 0.16 }));
+    const sh = p.h - t;
+    rbox(g, sw, sh - 0.05, sd, 0.35, k.metal(), cx, t, cz);
+    lbox(g, sw - 0.8, 0.05, sd - 0.8, k.metal(), top, cx, t + sh - 0.06, cz);
+    const [ix, iz] = p.ipex || [w / 2 - 2.6, -d / 2 + 2.6];
+    ipex(g, k, ix, t, iz);
+    if (p.extra === 'xtal') rbox(g, 2.5, 0.8, 2, 0.2, k.metal(), cx + sw / 2 + 2, t, cz);
+  },
+};
+
+function rows(pins) {
+  const zs = [];
+  for (const q of pins) if (!zs.some(z => Math.abs(z - q.z) < 0.1)) zs.push(q.z);
+  return zs;
+}

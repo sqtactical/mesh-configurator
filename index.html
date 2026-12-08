@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh Configurator</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <h1 id="board-name">Mesh Configurator</h1>
+    <p class="sub">Mesh Configurator · 3D · BOM · Montaje guiado</p>
+  </header>
+  <nav id="tabs">
+    <button data-tab="cfg" class="on">1 · Configurar</button>
+    <button data-tab="bom">2 · BOM</button>
+    <button data-tab="build">3 · Montaje</button>
+  </nav>
+
+  <section id="tab-cfg" class="tab on">
+    <div class="field"><label for="board-pick">Placa</label><select id="board-pick"></select></div>
+    <div id="form"></div>
+    <div class="actions">
+      <button id="share">🔗 Copiar enlace de esta configuración</button>
+      <button class="primary" data-go="bom">Ver BOM →</button>
+    </div>
+  </section>
+
+  <section id="tab-bom" class="tab">
+    <div id="bom"></div>
+    <div class="actions">
+      <button id="csv">⬇ CSV</button>
+      <button id="copybom">Copiar como texto</button>
+      <button class="primary" data-go="build">Empezar montaje →</button>
+    </div>
+    <p class="hint">Enlaces del README original (no afiliados). Verifica siempre la versión del módulo que recibes.</p>
+  </section>
+
+  <section id="tab-build" class="tab">
+    <div class="progress"><div id="bar"></div></div>
+    <div id="step"></div>
+    <div class="nav">
+      <button id="prev">← Anterior</button>
+      <label class="done"><input type="checkbox" id="done"> Hecho</label>
+      <button id="next" class="primary">Siguiente →</button>
+    </div>
+    <ol id="steplist"></ol>
+    <button id="reset" class="link">Reiniciar progreso</button>
+  </section>
+
+  <footer>
+    <span id="source"></span> Prototipo no oficial. Comprueba la legislación de radio de tu país.<br>
+    <a href="https://github.com/sqtactical/mesh-configurator" target="_blank" rel="noopener">Código (AGPL-3.0)</a>
+  </footer>
+</aside>
+
+<main id="view">
+  <canvas id="c"></canvas>
+  <div id="tip"></div>
+  <div id="viewbar">
+    <button id="flip">↻ Girar placa</button>
+    <button id="home">⌂ Vista general</button>
+    <label><input type="checkbox" id="xray"> Ocultar módulos</label>
+  </div>
+  <div id="loading">Cargando placa…</div>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
