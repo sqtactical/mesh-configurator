@@ -423,7 +423,6 @@ function renderStep() {
     ${s.anim === 'unplug' ? '<button id="replay">▶ Repetir animación</button>' : ''}
     ${s.photo && D.PHOTOS?.[s.photo] ? `<img src="${D.PHOTOS[s.photo]}" alt="" loading="lazy" onerror="this.remove()">` : ''}`;
   $('#replay')?.addEventListener('click', () => s.targets.forEach(r => animate(r, 'unplug')));
-  $('#done').checked = done.has(s.title);
   $('#prev').disabled = stepIdx === 0;
   $('#next').textContent = stepIdx === steps.length - 1 ? '✓ Terminar' : 'Siguiente →';
   $('#bar').style.width = (100 * done.size / steps.length) + '%';
@@ -436,7 +435,6 @@ $('#next').onclick = () => {
   const d = getDone(); d.add(steps[stepIdx].title); saveDone(d);
   if (stepIdx < steps.length - 1) goStep(stepIdx + 1); else { renderStep(); overview(); }
 };
-$('#done').onchange = e => { const d = getDone(); e.target.checked ? d.add(steps[stepIdx].title) : d.delete(steps[stepIdx].title); saveDone(d); renderStep(); };
 $('#reset').onclick = () => { localStorage.removeItem(progKey()); goStep(0); };
 addEventListener('keydown', e => {
   if (tab !== 'build' || e.target.matches('input, textarea')) return;
