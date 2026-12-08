@@ -122,7 +122,7 @@ Copy the object from [`boards/_template/registro.en.js`](boards/_template/regist
 node tools/check-boards.mjs <id>
 ```
 
-The checker goes through every configuration that can be picked and reports (in Spanish):
+The checker goes through every configuration that can be picked and reports (in your system's language, or force it with `--lang=en`):
 
 - Parts that don't exist and unknown 3D models.
 - Missing textures.

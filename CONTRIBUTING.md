@@ -122,12 +122,13 @@ Copia el objeto de [`boards/_template/registro.js`](boards/_template/registro.js
 node tools/check-boards.mjs <id>
 ```
 
-El comprobador recorre todas las configuraciones que se pueden elegir y avisa de:
+El comprobador recorre todas las configuraciones que se pueden elegir y avisa (en el idioma de tu sistema, o fuérzalo con `--lang=es`) de:
 
 - Piezas que no existen y modelos 3D desconocidos.
 - Texturas que faltan.
 - Pasos que fallan o que usan piezas que no están.
 - Datos de la portada incompletos.
+- Textos sin traducción al inglés.
 
 Los errores (✗) hay que arreglarlos; los avisos (!) revísalos. Se ejecuta también automáticamente en cada pull request.
 
