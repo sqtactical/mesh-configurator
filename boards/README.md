@@ -12,7 +12,7 @@
 
    Crea `boards/<placa>/assets/<idVersion>_top.png`, `_bottom.png` y `_pins.json` (con el contorno real de la placa).
 3. **Escribe `boards/<placa>/board.js`** (puedes partir de `scout/board.js` o `compact/board.js`; lo común está en `boards/common.js`).
-4. **Regístrala** en `boards/index.js`.
+4. **Regístrala** en `boards/index.js`, con `thumb` (miniatura), `spec` (filas de la comparativa), `fit` y `preset` (asistente para elegir). Ahí está explicado cada campo.
 
 ## Qué tiene que exportar `board.js`
 

@@ -104,5 +104,71 @@ tr[data-ref]:hover td { background: #1c2521; }
   .nav button { padding: 9px 12px; }
 }
 
+header .back { font-size: 12.5px; color: var(--mute); text-decoration: none; display: inline-block; margin-bottom: 4px; }
+header .back:hover { color: var(--acc); }
+
+/* ---------- portada: elegir PCB ---------- */
+body.home { display: block; overflow: auto; }
+body.home #panel, body.home #view { display: none; }
+#landing { max-width: 1180px; margin: 0 auto; padding: 28px 24px 16px; }
+.hero h1 { font-size: 30px; }
+.hero p { color: var(--mute); margin: 6px 0 18px; font-size: 15px; }
+#home-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+#home-tabs a { padding: 10px 14px; color: var(--mute); text-decoration: none; border-bottom: 2px solid transparent; }
+#home-tabs a.on { color: var(--text); border-bottom-color: var(--acc); }
+#landing footer { border-top: 1px solid var(--line); margin-top: 28px; padding: 12px 0; }
+
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.bcard { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+.bcard:hover { border-color: var(--acc); transform: translateY(-2px); }
+.thumb { height: 170px; background: #0b0f0d; display: grid; place-items: center; padding: 14px; }
+.thumb { overflow: hidden; display: block; }
+.thumb img { display: block; }
+.thumb img, .cmp .thumbs img, .rec img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px #0008); }
+.bbody { padding: 12px 14px 14px; display: flex; flex-direction: column; flex: 1; }
+.bbody h3 { margin: 0 0 4px; font-size: 17px; }
+.bbody p { margin: 0 0 10px; color: var(--mute); font-size: 13px; flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.chips span { font-size: 11.5px; background: #1f2925; border: 1px solid var(--line); border-radius: 20px; padding: 2px 8px; color: var(--mute); }
+.go { color: var(--acc); font-weight: 600; }
+
+.cmp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.cmp { min-width: 820px; }
+.cmp th, .cmp td { padding: 8px 10px; }
+.cmp tbody th { color: var(--mute); white-space: nowrap; text-transform: none; font-size: 12.5px; position: sticky; left: 0; background: var(--bg); }
+.cmp thead th { font-size: 14px; text-transform: none; color: var(--text); }
+.cmp thead a { color: var(--text); text-decoration: none; }
+.cmp .thumbs td { height: 90px; text-align: center; }
+.cmp .thumbs img { height: 80px; }
+.cmp .yes { color: var(--acc2); } .cmp .no { color: #55625c; }
+a.btn { display: inline-block; text-decoration: none; color: var(--text); background: #1f2925; border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 12px; white-space: nowrap; }
+a.btn.primary { background: var(--acc); color: #1a1405; border-color: var(--acc); font-weight: 600; }
+
+.wiz { max-width: 640px; }
+.wiz h2 { font-size: 20px; margin: 8px 0 14px; }
+.wprog { display: flex; gap: 6px; }
+.wprog i { flex: 1; height: 5px; border-radius: 3px; background: #222c28; }
+.wprog i.ok { background: var(--acc2); } .wprog i.cur { background: var(--acc); }
+.rec { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: center; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.rec.best { border-color: var(--acc); }
+.rec img { width: 140px; height: 120px; }
+.rec h3 { margin: 2px 0 6px; }
+.rec ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 13px; }
+.rec li::before { margin-right: 6px; }
+.rec li.pro::before { content: "✓"; color: var(--acc2); }
+.rec li.con::before { content: "✗"; color: var(--warn); }
+.tag { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--acc); }
+@media (max-width: 640px) {
+  body.home { height: auto; overflow: auto; }
+  #landing { padding: 18px 14px; }
+  .hero h1 { font-size: 24px; }
+  #home-tabs a { padding: 9px 8px; font-size: 13px; }
+  .rec { grid-template-columns: 1fr; }
+  .rec img { width: 100%; }
+}
+
 select { width: 100%; font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
 [hidden] { display: none !important; }

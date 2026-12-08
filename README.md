@@ -25,9 +25,11 @@ Para añadir otra placa, mira [boards/README.md](boards/README.md).
 
 ```
 index.html, css/            interfaz
+js/main.js                  entrada: portada (sin ?board=) o configurador
+js/home.js                  portada: tarjetas de PCBs, comparativa y asistente para elegir
 js/app.js                   escena Three.js (desde CDN), formulario, BOM y pasos (común a todas las placas)
 js/models.js                catálogo de modelos 3D simplificados (Pro Micro, radios, MPPT, reguladores…)
-boards/index.js             registro de placas
+boards/index.js             registro de placas, datos de la comparativa y del asistente
 boards/common.js            radios, reguladores, divisores, enlaces y pasos compartidos (Pro Micro, radio)
 boards/<placa>/board.js     datos de la placa: versiones, huellas, opciones, BOM y pasos
 boards/<placa>/assets/      texturas de la PCB y pines (generados desde los Gerbers)

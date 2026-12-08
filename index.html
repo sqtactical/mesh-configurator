@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Mesh Configurator: configura tu placa, saca el BOM y móntala paso a paso en 3D">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -27,6 +27,7 @@
 <body>
 <aside id="panel">
   <header>
+    <a class="back" href="./">← Todas las PCBs</a>
     <h1 id="board-name">Mesh Configurator</h1>
     <p class="sub">Mesh Configurator · 3D · BOM · Montaje guiado</p>
   </header>
@@ -84,6 +85,8 @@
   <div id="loading">Cargando placa…</div>
 </main>
 
-<script type="module" src="js/app.js"></script>
+<div id="landing" hidden></div>
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
