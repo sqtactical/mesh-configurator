@@ -1,0 +1,73 @@
+name: Suggest a board (English)
+description: You want your PCB in the configurator but would rather not code it yourself.
+title: "[Board] "
+labels: ["placa nueva"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If you feel like adding it yourself, see CONTRIBUTING.en.md and open a pull request directly.
+        Otherwise, fill this in and we'll take a look.
+  - type: input
+    id: name
+    attributes:
+      label: Board name
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Repository with the Gerbers
+      description: It must be public and under a license that allows using them.
+      placeholder: https://github.com/user/repository
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Permission
+      options:
+        - label: The board is mine, or its author agrees to it being added.
+          required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Design tool
+      options: [EasyEDA, KiCad, Other]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions to include (and which ones are tested)
+      placeholder: "V1.0 (tested), V1.1 (being tested)"
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Build options
+      description: Supported radios, regulators, sensors, GPS, screen, power… and what is incompatible with what.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Assembly order
+      description: Step by step, from the lowest parts to the tallest. Say what goes on the bottom side and any important warnings.
+      placeholder: |
+        1. Divider resistors (R1 1M, R2 680k)
+        2. E22P radio
+        3. Pro Micro headers on the bottom side…
+    validations:
+      required: true
+  - type: textarea
+    id: bom
+    attributes:
+      label: BOM and shopping links
+      description: If it is already in your repository's README, just say so.
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos
+      description: Photos of the assembled board or of specific steps (optional).

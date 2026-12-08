@@ -4,7 +4,7 @@
 
 Do you have a Meshtastic PCB and want it in the configurator? There are two ways:
 
-- **No coding:** open an issue with the [Proponer una placa](https://github.com/sqtactical/mesh-configurator/issues/new?template=nueva-placa.yml) ("Suggest a board") template. It asks for the repository with the Gerbers, the options and the assembly order. You can fill it in in English.
+- **No coding:** open an issue with the [Suggest a board](https://github.com/sqtactical/mesh-configurator/issues/new?template=new-board.yml) template. It asks for the repository with the Gerbers, the options and the assembly order.
 - **Yourself, with a pull request:** follow this guide. All you need is Node.js and a text editor.
 
 Requirements for either one:
@@ -132,10 +132,10 @@ The checker goes through every configuration that can be picked and reports (in 
 
 Errors (✗) must be fixed; review the warnings (!). It also runs automatically on every pull request.
 
-Before submitting, open your board locally and go through all the steps with the main options. Then open the pull request and fill in the template's checklist, with screenshots of the 3D view.
+Before submitting, open your board locally and go through all the steps with the main options. Then open the pull request and fill in the template's checklist (it is bilingual), with screenshots of the 3D view.
 
 ## Other contributions
 
-Fixes to a board's positions, steps or BOM, new 3D models, interface improvements… Everything is welcome. If it's a bug, open an issue with the [Error](https://github.com/sqtactical/mesh-configurator/issues/new?template=error.yml) template and include the link to the configuration.
+Fixes to a board's positions, steps or BOM, new 3D models, interface improvements… Everything is welcome. If it's a bug, open an issue with the [Bug](https://github.com/sqtactical/mesh-configurator/issues/new?template=bug.yml) template and include the link to the configuration.
 
 By contributing you agree that your code is published under the project's license ([AGPL-3.0](LICENSE)). Each PCB's design remains its authors', under its own license.

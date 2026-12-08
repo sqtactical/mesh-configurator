@@ -1,4 +1,4 @@
-name: Error en una placa o en el configurador
+name: Error en una placa o en el configurador (español)
 description: Una pieza mal colocada, un paso equivocado, un fallo del BOM o de la página.
 title: "[Error] "
 labels: ["error"]

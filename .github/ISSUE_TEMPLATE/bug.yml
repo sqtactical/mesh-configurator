@@ -1,0 +1,22 @@
+name: Bug in a board or the configurator (English)
+description: A misplaced part, a wrong step, a BOM mistake or a page error.
+title: "[Bug] "
+labels: ["error"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Link to the configuration
+      description: The "Copy link to this configuration" button in the Configure tab.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong and what should appear instead
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
