@@ -9,6 +9,13 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const imp = p => import(pathToFileURL(join(ROOT, p)));
+
+// Las placas se ejecutan en inglés: así cada tr('…') sin traducción queda apuntado en `missing`
+process.env.MC_LANG ||= 'en';
+const { missing } = await imp('js/i18n.js');
+const short = s => (s.length > 70 ? s.slice(0, 67) + '…' : s);
+const reportMissing = w => { for (const s of missing) w(`sin traducción al inglés: "${short(s)}"`); missing.clear(); };
+
 const { BOARDS: REGISTERED, COMPARE } = await imp('boards/index.js');
 
 // --template: comprueba la plantilla boards/_template (sin texturas, que no existen)
@@ -46,6 +53,7 @@ function variants(D, base) {
 
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const ids = new Set();
+if (missing.size) { console.log('\nboards/index.js · boards/common.js'); reportMissing(m => warn(null, m)); }
 for (const b of BOARDS) {
   if (only.length && !only.includes(b.id)) continue;
   console.log(`\n${b.name} (${b.id})`);
@@ -66,6 +74,7 @@ for (const b of BOARDS) {
     for (const x of BANDS) if (typeof b.fit.band?.[x] !== 'number') e(`fit.band.${x} tiene que ser un número 0-3`);
     for (const k of Object.keys(b.fit.extra || {})) if (!EXTRAS.includes(k)) e(`fit.extra.${k} no existe (usa ${EXTRAS.join(', ')})`);
     if (![1, 2, 3].includes(b.fit.level)) e('fit.level tiene que ser 1, 2 o 3');
+    if ('tested' in b.fit && typeof b.fit.tested !== 'boolean') e('fit.tested tiene que ser true o false');
   }
   if (typeof b.preset !== 'function') e('falta preset: respuestas => parámetros');
 
@@ -118,6 +127,7 @@ for (const b of BOARDS) {
       } catch (x) { e(`falla con ${where}: ${x.message}`); }
     }
   }
+  reportMissing(w);
   console.log(`  ✓ ${n} configuraciones probadas`);
 }
 

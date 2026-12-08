@@ -3,13 +3,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARDS } from '../boards/index.js';
 import { MODELS, kit, loadExternalModels } from './models.js';
+import { tr } from './i18n.js';
 
 // ---------- estado ----------
 const $ = s => document.querySelector(s);
 const params = Object.fromEntries(new URLSearchParams(location.search));
 const BOARD = BOARDS.find(b => b.id === params.board) || BOARDS[0];
 const D = await BOARD.load();
-delete params.board;
+let tab = params.tab || 'cfg';
+delete params.board; delete params.tab; delete params.lang; // no son opciones de la placa
 for (const k of D.BOOL_KEYS) if (k in params) params[k] = params[k] === '1';
 let cfg = D.normalize(params);
 
@@ -21,7 +23,6 @@ const pick = $('#board-pick');
 for (const b of BOARDS) pick.add(new Option(b.name, b.id, false, b.id === BOARD.id));
 pick.onchange = () => { location.search = '?board=' + pick.value; };
 pick.closest('.field').hidden = BOARDS.length < 2;
-let tab = params.tab || 'cfg';
 let steps = [], stepIdx = 0;
 const pinsCache = {}, texCache = {};
 
@@ -380,12 +381,12 @@ function renderCfg() {
 let bom = [];
 function renderBOM() {
   bom = D.buildBOM(cfg);
-  let html = '<table><tr><th>Ref</th><th>Componente</th><th>Ud.</th><th></th></tr>';
+  let html = `<table><tr><th>Ref</th><th>${tr('Componente', 'Part')}</th><th>${tr('Ud.', 'Qty')}</th><th></th></tr>`;
   let g = '';
   for (const r of bom) {
     if (r.group !== g) { g = r.group; html += `<tr class="grp"><td colspan="4">${g}</td></tr>`; }
     html += `<tr data-ref="${r.ref}"><td>${r.ref}</td><td>${r.name}<span class="n">${r.note}</span></td><td class="q">${r.qty}</td>
-      <td>${r.link ? `<a href="${r.link}" target="_blank" rel="noopener" title="Comprar">🛒</a>` : ''}</td></tr>`;
+      <td>${r.link ? `<a href="${r.link}" target="_blank" rel="noopener" title="${tr('Comprar', 'Buy')}">🛒</a>` : ''}</td></tr>`;
   }
   $('#bom').innerHTML = html + '</table>';
   $('#bom').querySelectorAll('tr[data-ref]').forEach(tr => tr.onclick = e => {
@@ -402,37 +403,37 @@ const bomText = () => bom.map(r => `${r.qty}× ${r.name} [${r.ref}]${r.link ? ' 
 $('#copybom').onclick = () => navigator.clipboard.writeText(bomText());
 $('#csv').onclick = () => {
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const csv = ['Grupo,Ref,Componente,Cantidad,Enlace,Notas', ...bom.map(r => [r.group, r.ref, r.name, r.qty, r.link, r.note].map(q).join(','))].join('\n');
+  const csv = [tr('Grupo,Ref,Componente,Cantidad,Enlace,Notas', 'Group,Ref,Part,Quantity,Link,Notes'), ...bom.map(r => [r.group, r.ref, r.name, r.qty, r.link, r.note].map(q).join(','))].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
   a.download = `${D.META.id}-${cfg.ver}-bom.csv`; a.click();
 };
 
 // ---------- UI: montaje ----------
-// El progreso se guarda por placa y configuración
-const progKey = () => 'mc:' + D.META.id + ':' + Object.keys(cfg).sort().map(k => cfg[k]).join('|');
+// El progreso se guarda por placa y configuración (números de paso, para que no dependa del idioma)
+const progKey = () => 'mc:' + D.META.id + ':' + Object.keys(cfg).sort().map(k => cfg[k]).join('|') + ':n';
 const getDone = () => new Set(JSON.parse(localStorage.getItem(progKey()) || '[]'));
 const saveDone = s => localStorage.setItem(progKey(), JSON.stringify([...s]));
 
 function renderStep() {
   const s = steps[stepIdx], done = getDone();
-  $('#step').innerHTML = `<div class="num">Paso ${stepIdx + 1} de ${steps.length}${s.side === 'B' ? ' · cara inferior' : ''}</div>
+  $('#step').innerHTML = `<div class="num">${tr(`Paso ${stepIdx + 1} de ${steps.length}`, `Step ${stepIdx + 1} of ${steps.length}`)}${s.side === 'B' ? tr(' · cara inferior', ' · bottom side') : ''}</div>
     <h2>${s.title}</h2><p>${s.text}</p>
     ${s.warn.map(w => `<div class="warn">${w}</div>`).join('')}
     ${s.tips.map(t => `<div class="tipbox">${t}</div>`).join('')}
-    ${s.anim === 'unplug' ? '<button id="replay">▶ Repetir animación</button>' : ''}
+    ${s.anim === 'unplug' ? `<button id="replay">${tr('▶ Repetir animación', '▶ Replay animation')}</button>` : ''}
     ${s.photo && D.PHOTOS?.[s.photo] ? `<img src="${D.PHOTOS[s.photo]}" alt="" loading="lazy" onerror="this.remove()">` : ''}`;
   $('#replay')?.addEventListener('click', () => s.targets.forEach(r => animate(r, 'unplug')));
   $('#prev').disabled = stepIdx === 0;
-  $('#next').textContent = stepIdx === steps.length - 1 ? '✓ Terminar' : 'Siguiente →';
+  $('#next').textContent = stepIdx === steps.length - 1 ? tr('✓ Terminar', '✓ Finish') : tr('Siguiente →', 'Next →');
   $('#bar').style.width = (100 * done.size / steps.length) + '%';
-  $('#steplist').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === stepIdx ? 'cur' : ''} ${done.has(st.title) ? 'ok' : ''}"><span class="i">${done.has(st.title) ? '✓' : i + 1}</span>${st.title}</li>`).join('');
+  $('#steplist').innerHTML = steps.map((st, i) => `<li data-i="${i}" class="${i === stepIdx ? 'cur' : ''} ${done.has(i) ? 'ok' : ''}"><span class="i">${done.has(i) ? '✓' : i + 1}</span>${st.title}</li>`).join('');
   $('#steplist').querySelectorAll('li').forEach(li => li.onclick = () => goStep(+li.dataset.i));
 }
 function goStep(i) { stepIdx = Math.max(0, Math.min(steps.length - 1, i)); renderStep(); applyScene(); }
 $('#prev').onclick = () => goStep(stepIdx - 1);
 $('#next').onclick = () => {
-  const d = getDone(); d.add(steps[stepIdx].title); saveDone(d);
+  const d = getDone(); d.add(stepIdx); saveDone(d);
   if (stepIdx < steps.length - 1) goStep(stepIdx + 1); else { renderStep(); overview(); }
 };
 $('#reset').onclick = () => { localStorage.removeItem(progKey()); goStep(0); };
@@ -471,8 +472,9 @@ function syncURL() {
 $('#share').onclick = async () => {
   syncURL();
   await navigator.clipboard.writeText(location.href);
-  $('#share').textContent = '✓ Enlace copiado';
-  setTimeout(() => ($('#share').textContent = '🔗 Copiar enlace de esta configuración'), 1800);
+  const label = $('#share').textContent;
+  $('#share').textContent = tr('✓ Enlace copiado', '✓ Link copied');
+  setTimeout(() => ($('#share').textContent = label), 1800);
 };
 
 async function update(verChanged) {
@@ -492,6 +494,6 @@ window.__mc = { get parts() { return parts; }, camera, controls, scene, board: D
 resize();
 camera.position.set(-70, 130, 120);
 loadExternalModels().then(() => update(true)).then(() => setTab(tab)).catch(err => {
-  $('#loading').textContent = 'Error cargando la placa: ' + err.message;
+  $('#loading').textContent = tr('Error cargando la placa: ', 'Error loading the board: ') + err.message;
   console.error(err);
 });

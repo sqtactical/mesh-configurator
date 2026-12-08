@@ -28,6 +28,7 @@ index.html, css/            interfaz
 js/main.js                  entrada: portada (sin ?board=) o configurador
 js/home.js                  portada: tarjetas de PCBs, comparativa y asistente para elegir
 js/app.js                   escena Three.js (desde CDN), formulario, BOM y pasos (común a todas las placas)
+js/i18n.js                  idiomas (español / inglés): tr('es', 'en') y textos fijos con data-en
 js/models.js                catálogo de modelos 3D simplificados (Pro Micro, radios, MPPT, reguladores…)
 boards/index.js             registro de placas, datos de la comparativa y del asistente
 boards/common.js            radios, reguladores, divisores, enlaces y pasos compartidos (Pro Micro, radio)

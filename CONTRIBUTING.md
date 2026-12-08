@@ -95,6 +95,16 @@ Ve comprobando en local cómo queda. Al pasar el ratón por una pieza sale su `l
 | `warn` y `tips` | Avisos y consejos |
 | `photo` | Clave de `PHOTOS` con una foto real del paso |
 
+### Textos en español e inglés
+
+La web está en español y en inglés (botón ES/EN arriba a la derecha). Cada texto que ve el usuario va con su traducción al lado:
+
+```js
+text: tr('Suelda R1 y R2.', 'Solder R1 and R2.'),
+```
+
+Si no te ves con el inglés, escribe sólo el español (`tr('Suelda R1 y R2.')`): se mostrará en español también en la versión inglesa y el checker avisará de que falta la traducción, sin que eso bloquee el PR. En `boards/common.js` tienes `T` (textos que se repiten: «Antes de empezar», «Divisor de batería»…) y `G` (grupos del BOM), ya traducidos.
+
 ## 4. Regístrala en `boards/index.js`
 
 Copia el objeto de [`boards/_template/registro.js`](boards/_template/registro.js) al final de la lista `BOARDS` y rellénalo:

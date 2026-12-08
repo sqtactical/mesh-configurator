@@ -1,6 +1,6 @@
 // Placa: Albatastic Micro (https://github.com/sqtactical/PCB-Albatastic-micro)
 // Coordenadas en mm del Gerber de KiCad. El E22 ocupa toda la cara de arriba; el Pro Micro va por abajo.
-import { RADIOS, BANDS, DIVIDERS, BUY, SAFETY, proMicroSteps, radioStep, dividerRows } from '../common.js';
+import { tr, RADIOS, BANDS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
 
 export const META = {
   id: 'micro',
@@ -14,22 +14,24 @@ const row = (x0, y, n, pitch = 2.54) => Array.from({ length: n }, (_, i) => [+(x
 const PM = [130.68, -111.1, 164.28, -93.01];
 const PARTS = {
   U1: { kind: 'radio', rect: [126.38, -114.76, 164.88, -90.76], h: 3.9, pcb: 0x1d5e3c, shield: [0.01, 0.06, 0.96, 0.94], label: 'E22 / E22P' },
-  U5_PINS: { kind: 'maleHeaders', rect: PM, side: 'B', pinsFrom: 'U5', label: 'Pines macho del Pro Micro' },
-  U5_SPACER: { kind: 'spacer', rect: PM, side: 'B', pinsFrom: 'U5', label: 'Separador de plástico de los pines' },
-  U5_SOCKET: { kind: 'femaleHeaders', rect: PM, side: 'B', pinsFrom: 'U5', label: 'Tiras hembra (zócalo)' },
-  U5: { kind: 'promicro', rect: PM, side: 'B', rot: 180, label: 'nRF52840 Pro Micro (cara de abajo)',
+  U5_PINS: { kind: 'maleHeaders', rect: PM, side: 'B', pinsFrom: 'U5', label: T.maleHeaders },
+  U5_SPACER: { kind: 'spacer', rect: PM, side: 'B', pinsFrom: 'U5', label: T.spacer },
+  U5_SOCKET: { kind: 'femaleHeaders', rect: PM, side: 'B', pinsFrom: 'U5', label: T.socket },
+  U5: { kind: 'promicro', rect: PM, side: 'B', rot: 180, label: tr('nRF52840 Pro Micro (cara de abajo)', 'nRF52840 Pro Micro (bottom side)'),
     pins: [...row(132.24, -94.39, 13), ...row(134.76, -109.72, 9)] },
-  R1: { kind: 'resistor', rect: [126.7, -96.6, 128.3, -93.4], side: 'B', rot: 90, label: 'Divisor batería (1004)' },
-  R2: { kind: 'resistor', rect: [126.7, -101.6, 128.3, -98.4], side: 'B', rot: 90, label: 'Divisor batería (6803)' },
-  TLV: { kind: 'sot', rect: [146.6, -93.2, 150.6, -90.2], side: 'B', label: 'TLV840 · supervisor de tensión' },
+  R1: { kind: 'resistor', rect: [126.7, -96.6, 128.3, -93.4], side: 'B', rot: 90, label: tr('Divisor batería (1004)', 'Battery divider (1004)') },
+  R2: { kind: 'resistor', rect: [126.7, -101.6, 128.3, -98.4], side: 'B', rot: 90, label: tr('Divisor batería (6803)', 'Battery divider (6803)') },
+  TLV: { kind: 'sot', rect: [146.6, -93.2, 150.6, -90.2], side: 'B', label: tr('TLV840 · supervisor de tensión', 'TLV840 · voltage supervisor') },
   SW1: { kind: 'button', rect: [152.25, -92.95, 156.25, -90.05], side: 'B', label: 'RST · Reset' },
   SWE22P1: { kind: 'sjumper', rect: [126.85, -113.0, 128.15, -110.0], side: 'B', smdPins: true,
-    pins: [[127.5, -110.55], [127.5, -111.5], [127.5, -112.45]], label: 'Selector E22 / E22P' },
+    pins: [[127.5, -110.55], [127.5, -111.5], [127.5, -112.45]], label: T.selE22 },
 };
 
 export const VERSIONS = {
-  v11: { name: 'V1.1', note: 'V1.1: añade plano de GND continuo para mejorar RF y ruido. En fase de testeo.', tex: 'boards/micro/assets/v11', parts: PARTS, radios: ['e22p', 'e22'] },
-  v10: { name: 'V1.0 (estable)', note: 'V1.0: estable y testeada con éxito.', tex: 'boards/micro/assets/v10', parts: PARTS, radios: ['e22p', 'e22'] },
+  v11: { name: 'V1.1', note: tr('V1.1: añade plano de GND continuo para mejorar RF y ruido. En fase de testeo.', 'V1.1: adds a continuous GND plane to improve RF and noise. Being tested.'),
+    tex: 'boards/micro/assets/v11', parts: PARTS, radios: ['e22p', 'e22'] },
+  v10: { name: tr('V1.0 (estable)', 'V1.0 (stable)'), note: tr('V1.0: estable y testeada con éxito.', 'V1.0: stable and successfully tested.'),
+    tex: 'boards/micro/assets/v10', parts: PARTS, radios: ['e22p', 'e22'] },
 };
 
 export const DEFAULTS = { ver: 'v11', radio: 'e22p', band: 'b', div: 'r680k', socket: false, tlv: true, reset: true };
@@ -46,14 +48,14 @@ export function normalize(c) {
 export function form(cfg) {
   const V = VERSIONS[cfg.ver];
   return [
-    { key: 'ver', label: 'Versión de PCB', type: 'seg', options: Object.entries(VERSIONS).map(([k, v]) => [k, v.name]), hint: V.note },
+    { key: 'ver', label: T.verField, type: 'seg', options: Object.entries(VERSIONS).map(([k, v]) => [k, v.name]), hint: V.note },
     { key: 'radio', label: 'Radio', type: 'cards', options: V.radios.map(k => [k, RADIOS[k]]) },
-    { key: 'band', label: 'Banda E22/E22P (selector)', type: 'seg', options: Object.entries(BANDS).map(([k, b]) => [k, b.name]) },
-    { key: 'div', label: 'Divisor de batería', type: 'seg', options: Object.entries(DIVIDERS).map(([k, d]) => [k, d.name]) },
+    { key: 'band', label: T.bandField, type: 'seg', options: Object.entries(BANDS).map(([k, b]) => [k, b.name]) },
+    { key: 'div', label: T.dividerField, type: 'seg', options: Object.entries(DIVIDERS).map(([k, d]) => [k, d.name]) },
     { type: 'checks', items: [
-      { key: 'socket', label: 'Pro Micro desmontable (zócalo)' },
-      { key: 'tlv', label: 'Supervisor de tensión TLV840' },
-      { key: 'reset', label: 'Botón de reset' },
+      { key: 'socket', label: T.socketOpt },
+      { key: 'tlv', label: tr('Supervisor de tensión TLV840', 'TLV840 voltage supervisor') },
+      { key: 'reset', label: T.resetStep },
     ] },
   ];
 }
@@ -67,17 +69,19 @@ export function partOverrides(cfg) {
 export function buildBOM(cfg) {
   const r = RADIOS[cfg.radio], d = DIVIDERS[cfg.div];
   const rows = [
-    { group: 'Base', ref: 'U5', name: 'nRF52840 Pro Micro / SuperMini', qty: 1, link: BUY.promicro, note: '' },
-    { group: 'Base', ref: 'U5', name: 'Tiras de pines macho 2,54 mm (13 + 9)', qty: 2, link: null, note: 'Suelen venir con el Pro Micro.' },
+    { group: G.base, ref: 'U5', name: 'nRF52840 Pro Micro / SuperMini', qty: 1, link: BUY.promicro, note: '' },
+    { group: G.base, ref: 'U5', name: tr('Tiras de pines macho 2,54 mm (13 + 9)', '2.54 mm male header strips (13 + 9)'), qty: 2, link: null, note: T.comesWithPM },
   ];
-  if (cfg.socket) rows.push({ group: 'Base', ref: 'U5', name: 'Tiras de pines hembra 2,54 mm (zócalo)', qty: 2, link: null, note: 'Opcional: Pro Micro desmontable. Suma altura.' });
+  if (cfg.socket) rows.push({ group: G.base, ref: 'U5', name: tr('Tiras de pines hembra 2,54 mm (zócalo)', '2.54 mm female header strips (socket)'), qty: 2, link: null,
+    note: tr('Opcional: Pro Micro desmontable. Suma altura.', 'Optional: removable Pro Micro. Adds height.') });
   rows.push(...dividerRows(d, 'R1, R2'));
-  if (cfg.tlv) rows.push({ group: 'Base', ref: 'TLV', name: 'Supervisor de tensión TLV840 (SOT-23-5)', qty: 1, link: null, note: 'Opcional: reinicio limpio si cae la tensión.' });
-  if (cfg.reset) rows.push({ group: 'Base', ref: 'SW1', name: 'Pulsador SMD de reset', qty: 1, link: BUY.button, note: 'Opcional.' });
+  if (cfg.tlv) rows.push({ group: G.base, ref: 'TLV', name: tr('Supervisor de tensión TLV840 (SOT-23-5)', 'TLV840 voltage supervisor (SOT-23-5)'), qty: 1, link: null,
+    note: tr('Opcional: reinicio limpio si cae la tensión.', 'Optional: clean reset if the voltage drops.') });
+  if (cfg.reset) rows.push({ group: G.base, ref: 'SW1', name: T.resetBtn, qty: 1, link: BUY.button, note: T.optional });
   rows.push(
-    { group: 'Radio', ref: 'U1', name: `${r.name} (${BANDS[cfg.band].name})`, qty: 1, link: r.link, note: r.desc },
-    { group: 'Radio', ref: '—', name: 'Antena de la banda de tu radio + pigtail', qty: 1, link: null, note: 'Imprescindible antes de encender.' },
-    { group: 'Energía', ref: '—', name: 'Batería Li-ion / LiPo 1S', qty: 1, link: null, note: 'Al pad 5V (+) y GND (−); y a BAT para medirla.' },
+    { group: G.radio, ref: 'U1', name: `${r.name} (${BANDS[cfg.band].name})`, qty: 1, link: r.link, note: r.desc },
+    { group: G.radio, ref: '—', name: T.ant, qty: 1, link: null, note: T.essential },
+    { group: G.power, ref: '—', name: T.bat1s, qty: 1, link: null, note: T.batPads },
   );
   return rows;
 }
@@ -86,22 +90,29 @@ export function buildSteps(cfg) {
   const r = RADIOS[cfg.radio], d = DIVIDERS[cfg.div];
   const S = [];
   const add = s => S.push({ side: 'T', warn: [], tips: [], targets: [], ghost: [], removes: [], ...s });
-  add({ title: 'Antes de empezar', text: 'La Micro sigue el orden de la Compact: primero el E22 arriba, luego el selector y el Pro Micro por abajo.',
-    warn: ['Conecta SIEMPRE la antena antes de encender: transmitir sin antena destruye el amplificador del E22.'] });
+  add({ title: T.before, text: tr('La Micro sigue el orden de la Compact: primero el E22 arriba, luego el selector y el Pro Micro por abajo.',
+    'The Micro follows the Compact\'s order: first the E22 on top, then the selector and the Pro Micro underneath.'),
+    warn: [tr('Conecta SIEMPRE la antena antes de encender: transmitir sin antena destruye el amplificador del E22.',
+      'ALWAYS connect the antenna before powering on: transmitting without an antenna destroys the E22\'s amplifier.')] });
   add(radioStep(r, 'U1'));
-  add({ title: 'Selector E22 / E22P', side: 'B', targets: ['SWE22P1'],
-    text: `Por la cara de abajo, une con un punto de estaño el pad central con el de ${cfg.band === 'a' ? 'abajo ("E22 / E22P-433")' : 'arriba ("E22P")'}.` });
+  add({ title: T.selE22, side: 'B', targets: ['SWE22P1'],
+    text: cfg.band === 'a'
+      ? tr('Por la cara de abajo, une con un punto de estaño el pad central con el de abajo ("E22 / E22P-433").', 'On the bottom side, bridge the centre pad to the lower one ("E22 / E22P-433") with a dot of solder.')
+      : tr('Por la cara de abajo, une con un punto de estaño el pad central con el de arriba ("E22P").', 'On the bottom side, bridge the centre pad to the upper one ("E22P") with a dot of solder.') });
   S.push(...proMicroSteps(cfg, {
-    side: 'B', rows: '13 + 9', boardName: 'Albatastic', usb: 'hacia el borde derecho (flecha USBC de la serigrafía)',
-    underWarn: 'El E22 ya está soldado arriba: las tiras entran por la cara de abajo.',
-    tips: ['Truco: corta 1 espadín y alinéalo primero con el primer agujero, que es más pequeño y entra ajustado.'],
+    side: 'B', rows: '13 + 9', boardName: 'Albatastic',
+    usb: tr('hacia el borde derecho (flecha USBC de la serigrafía)', 'towards the right edge (USBC arrow on the silkscreen)'),
+    underWarn: T.e22Above,
+    tips: [T.pinTrick],
   }).map(s => ({ warn: [], tips: [], targets: [], ghost: [], removes: [], ...s })));
-  add({ title: 'Pasivos de la cara de abajo', side: 'B', targets: ['R1', 'R2', ...(cfg.tlv ? ['TLV'] : []), ...(cfg.reset ? ['SW1'] : [])],
-    text: `Suelda el divisor (${d.r1} en el pad 1004 y ${d.r2} en el 6803)` + (cfg.tlv ? ', el supervisor TLV840' : '') + (cfg.reset ? ' y el botón de reset' : '') + '.' });
-  add({ title: 'Alimentación y monitoreo', side: 'B',
-    text: 'Batería directa o 5 V regulados: positivo al pad 5V y negativo a GND. Para medir la batería, su positivo va al pad BAT. Si alimentas todo con la batería, suelda el pequeño jumper previsto para ello.',
-    warn: ['Con la batería directa el E22 no llega a 1 W.'] });
-  add({ title: 'Verificación final', text: 'Conecta la antena, enciende el nodo y comprueba que el firmware arranca y lee la batería.', warn: [SAFETY] });
+  add({ title: tr('Pasivos de la cara de abajo', 'Bottom-side passives'), side: 'B', targets: ['R1', 'R2', ...(cfg.tlv ? ['TLV'] : []), ...(cfg.reset ? ['SW1'] : [])],
+    text: tr(`Suelda el divisor (${d.r1} en el pad 1004 y ${d.r2} en el 6803)`, `Solder the divider (${d.r1} on the 1004 pad and ${d.r2} on the 6803 one)`)
+      + (cfg.tlv ? tr(', el supervisor TLV840', ', the TLV840 supervisor') : '') + (cfg.reset ? tr(' y el botón de reset', ' and the reset button') : '') + '.' });
+  add({ title: T.powerMon, side: 'B',
+    text: tr('Batería directa o 5 V regulados: positivo al pad 5V y negativo a GND. Para medir la batería, su positivo va al pad BAT. Si alimentas todo con la batería, suelda el pequeño jumper previsto para ello.',
+      'Direct battery or regulated 5 V: positive to the 5V pad and negative to GND. To measure the battery, its positive goes to the BAT pad. If everything runs from the battery, solder the small jumper provided for that.'),
+    warn: [T.noOneWatt] });
+  add({ title: T.finalCheck, text: tr('Conecta la antena, enciende el nodo y comprueba que el firmware arranca y lee la batería.', 'Connect the antenna, power on the node and check that the firmware boots and reads the battery.'), warn: [SAFETY] });
   return S;
 }
 

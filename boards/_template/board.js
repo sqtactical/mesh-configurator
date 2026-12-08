@@ -5,7 +5,11 @@
 // Coordenadas: mm en el sistema de tus Gerbers. Saca los rectángulos de boards/<id>/assets/<ver>_pins.json
 // (que genera tools/build-assets.js) o del Pick & Place. Comprueba tu placa con:
 //   node tools/check-boards.mjs <tu-id>
-import { RADIOS, BANDS, DIVIDERS, BUY, SAFETY, proMicroSteps, radioStep, dividerRows } from '../common.js';
+//
+// Idiomas: cada texto que ve el usuario va como tr('español', 'English'). Si no sabes inglés,
+// deja sólo el español (tr('Suelda R1')): se mostrará tal cual y el checker avisará de que falta.
+// T y G (boards/common.js) traen textos ya traducidos que se repiten entre placas.
+import { tr, RADIOS, BANDS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
 
 export const META = {
   id: 'miplaca', // TODO: el mismo id que en boards/index.js (minúsculas y números)
@@ -26,19 +30,19 @@ export const PHOTOS = {};
 const PM = [0, 0, 33.6, 18]; // TODO: rectángulo del Pro Micro
 const PARTS = {
   U1: { kind: 'radio', rect: [0, 25, 24, 41], h: 3.2, pcb: 0x1d5e3c, label: 'U1 · Radio' }, // TODO
-  U5_PINS: { kind: 'maleHeaders', rect: PM, pinsFrom: 'U5', label: 'Pines macho del Pro Micro' },
-  U5_SPACER: { kind: 'spacer', rect: PM, pinsFrom: 'U5', label: 'Separador de plástico de los pines' },
-  U5_SOCKET: { kind: 'femaleHeaders', rect: PM, pinsFrom: 'U5', label: 'Tiras hembra (zócalo)' },
+  U5_PINS: { kind: 'maleHeaders', rect: PM, pinsFrom: 'U5', label: T.maleHeaders },
+  U5_SPACER: { kind: 'spacer', rect: PM, pinsFrom: 'U5', label: T.spacer },
+  U5_SOCKET: { kind: 'femaleHeaders', rect: PM, pinsFrom: 'U5', label: T.socket },
   U5: { kind: 'promicro', rect: PM, label: 'U5 · nRF52840 Pro Micro' },
-  R1: { kind: 'resistor', rect: [36, 2, 39.2, 3.6], label: 'R1 · divisor batería' }, // TODO
-  R2: { kind: 'resistor', rect: [36, 6, 39.2, 7.6], label: 'R2 · divisor batería' }, // TODO
+  R1: { kind: 'resistor', rect: [36, 2, 39.2, 3.6], label: `R1 · ${T.dividerLabel}` }, // TODO
+  R2: { kind: 'resistor', rect: [36, 6, 39.2, 7.6], label: `R2 · ${T.dividerLabel}` }, // TODO
 };
 
 // ---- versiones de la PCB ----
 // tex: prefijo de las texturas y pines generados con tools/build-assets.js
 // (<tex>_top.png, <tex>_bottom.png, <tex>_pins.json)
 export const VERSIONS = {
-  v10: { name: 'V1.0', note: 'V1.0: primera versión.', tex: 'boards/miplaca/assets/v10', parts: PARTS, radios: ['e22p', 'e22'] }, // TODO
+  v10: { name: 'V1.0', note: tr('V1.0: primera versión.', 'V1.0: first version.'), tex: 'boards/miplaca/assets/v10', parts: PARTS, radios: ['e22p', 'e22'] }, // TODO
 };
 
 export const DEFAULTS = { ver: 'v10', radio: 'e22p', band: 'b', div: 'r680k', socket: false };
@@ -57,11 +61,11 @@ export function normalize(c) {
 export function form(cfg) {
   const V = VERSIONS[cfg.ver];
   return [
-    { key: 'ver', label: 'Versión de PCB', type: 'seg', options: Object.entries(VERSIONS).map(([k, v]) => [k, v.name]), hint: V.note },
+    { key: 'ver', label: T.verField, type: 'seg', options: Object.entries(VERSIONS).map(([k, v]) => [k, v.name]), hint: V.note },
     { key: 'radio', label: 'Radio', type: 'cards', options: V.radios.map(k => [k, RADIOS[k]]) },
-    { key: 'band', label: 'Banda E22/E22P', type: 'seg', options: Object.entries(BANDS).map(([k, b]) => [k, b.name]), hidden: !RADIOS[cfg.radio].bands },
-    { key: 'div', label: 'Divisor de batería', type: 'seg', options: Object.entries(DIVIDERS).map(([k, d]) => [k, d.name]) },
-    { type: 'checks', items: [{ key: 'socket', label: 'Pro Micro desmontable (zócalo)' }] },
+    { key: 'band', label: T.bandField, type: 'seg', options: Object.entries(BANDS).map(([k, b]) => [k, b.name]), hidden: !RADIOS[cfg.radio].bands },
+    { key: 'div', label: T.dividerField, type: 'seg', options: Object.entries(DIVIDERS).map(([k, d]) => [k, d.name]) },
+    { type: 'checks', items: [{ key: 'socket', label: T.socketOpt }] },
   ];
 }
 
@@ -75,13 +79,14 @@ export function partOverrides(cfg) {
 export function buildBOM(cfg) {
   const r = RADIOS[cfg.radio], d = DIVIDERS[cfg.div];
   const rows = [
-    { group: 'Base', ref: 'U5', name: 'nRF52840 Pro Micro', qty: 1, link: BUY.promicro, note: '' },
-    { group: 'Base', ref: 'U5', name: 'Tira de pines macho 2,54 mm', qty: 2, link: null, note: 'Suelen venir con el Pro Micro.' },
+    { group: G.base, ref: 'U5', name: 'nRF52840 Pro Micro', qty: 1, link: BUY.promicro, note: '' },
+    { group: G.base, ref: 'U5', name: tr('Tira de pines macho 2,54 mm', '2.54 mm male header strip'), qty: 2, link: null, note: T.comesWithPM },
   ];
-  if (cfg.socket) rows.push({ group: 'Base', ref: 'U5', name: 'Tira de pines hembra 2,54 mm', qty: 2, link: null, note: 'Zócalo desmontable.' });
+  if (cfg.socket) rows.push({ group: G.base, ref: 'U5', name: tr('Tira de pines hembra 2,54 mm', '2.54 mm female header strip'), qty: 2, link: null,
+    note: tr('Zócalo desmontable.', 'Removable socket.') });
   rows.push(...dividerRows(d),
-    { group: 'Radio', ref: 'U1', name: r.name, qty: 1, link: r.link, note: r.desc },
-    { group: 'Radio', ref: '—', name: 'Antena + pigtail', qty: 1, link: null, note: 'Imprescindible antes de encender.' });
+    { group: G.radio, ref: 'U1', name: r.name, qty: 1, link: r.link, note: r.desc },
+    { group: G.radio, ref: '—', name: T.ant, qty: 1, link: null, note: T.essential });
   return rows;
 }
 
@@ -91,12 +96,12 @@ export function buildSteps(cfg) {
   const r = RADIOS[cfg.radio], d = DIVIDERS[cfg.div];
   const S = [];
   const add = s => S.push({ side: 'T', warn: [], tips: [], targets: [], ghost: [], removes: [], ...s });
-  add({ title: 'Antes de empezar', text: 'TODO: orden general del montaje.', warn: [SAFETY] });
-  add({ title: 'Resistencias del divisor', targets: ['R1', 'R2'], text: `Suelda ${d.r1} en R1 y ${d.r2} en R2.` });
+  add({ title: T.before, text: tr('TODO: orden general del montaje.', 'TODO: overall assembly order.'), warn: [SAFETY] });
+  add({ title: T.dividerStep, targets: ['R1', 'R2'], text: tr(`Suelda ${d.r1} en R1 y ${d.r2} en R2.`, `Solder ${d.r1} on R1 and ${d.r2} on R2.`) });
   add(radioStep(r, 'U1'));
-  S.push(...proMicroSteps(cfg, { side: 'T', rows: '2 × 13', boardName: META.name, usb: 'hacia el borde' })
+  S.push(...proMicroSteps(cfg, { side: 'T', rows: '2 × 13', boardName: META.name, usb: T.usbEdge })
     .map(s => ({ warn: [], tips: [], targets: [], ghost: [], removes: [], ...s })));
-  add({ title: 'Verificación final', text: 'Conecta la antena, enciende y comprueba que el firmware arranca.', warn: [SAFETY] });
+  add({ title: T.finalCheck, text: tr('Conecta la antena, enciende y comprueba que el firmware arranca.', 'Connect the antenna, power on and check that the firmware boots.'), warn: [SAFETY] });
   return S;
 }
 

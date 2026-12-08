@@ -1,21 +1,26 @@
 // Registro de placas. Para añadir una: crea boards/<id>/board.js y añádela aquí.
 // `spec` alimenta la comparativa de la portada y `fit` / `preset` el asistente para elegir.
-//   fit.use:   0-3, encaje con cada uso (fijo, portatil, bolsillo, heltec, lata)
-//   fit.band:  0-3, encaje con cada banda (sub, b24); 0 = no la admite
-//   fit.extra: true si ofrece ese extra (gps, bme, screen, power)
-//   fit.level: dificultad de montaje, 1 (fácil) a 3 (para gente con soltura)
-//   preset(a): parámetros de configuración que se rellenan según las respuestas
+//   fit.use:    0-3, encaje con cada uso (fijo, portatil, bolsillo, heltec, lata)
+//   fit.band:   0-3, encaje con cada banda (sub, b24); 0 = no la admite
+//   fit.extra:  true si ofrece ese extra (gps, bme, screen, power)
+//   fit.level:  dificultad de montaje, 1 (fácil) a 3 (para gente con soltura)
+//   fit.tested: true si alguna versión está testeada (suma en el asistente)
+//   preset(a):  parámetros de configuración que se rellenan según las respuestas
+// Los textos van en español con su traducción al inglés: tr('español', 'English').
+import { tr } from '../js/i18n.js';
+
 export const BOARDS = [
   {
     id: 'scout',
     name: 'Albatastic Scout',
-    desc: 'Nodo Meshtastic solar con nRF52840 Pro Micro y radios intercambiables.',
+    desc: tr('Nodo Meshtastic solar con nRF52840 Pro Micro y radios intercambiables.', 'Solar Meshtastic node with an nRF52840 Pro Micro and swappable radios.'),
     thumb: 'boards/scout/assets/v121_top.png',
     load: () => import('./scout/board.js'),
     spec: {
-      size: '53 × 89 mm', shape: 'Rectangular', radios: 'E22P, E22, E80, E28, HT-RA62 · v1.3: VG239, LR1121',
-      b24: true, power: 'MPPT solar integrado + 2 × 18650', solar: 'Integrado (CN3795 y otros)', gps: false, sensor: 'BME280 opcional',
-      screen: false, pm: 'Con pines (THT), arriba', level: 'Media-alta', status: 'v1.2.1 por testear', ideal: 'Nodo fijo solar autónomo',
+      size: '53 × 89 mm', shape: tr('Rectangular', 'Rectangular'), radios: 'E22P, E22, E80, E28, HT-RA62 · v1.3: VG239, LR1121',
+      b24: true, power: tr('MPPT solar integrado + 2 × 18650', 'Built-in solar MPPT + 2 × 18650'), solar: tr('Integrado (CN3795 y otros)', 'Built in (CN3795 and others)'),
+      gps: false, sensor: tr('BME280 opcional', 'Optional BME280'), screen: false, pm: tr('Con pines (THT), arriba', 'On headers (THT), top side'),
+      level: tr('Media-alta', 'Medium-high'), status: tr('v1.2.1 por testear', 'v1.2.1 untested'), ideal: tr('Nodo fijo solar autónomo', 'Autonomous solar fixed node'),
     },
     fit: { use: { fijo: 3, portatil: 1, bolsillo: 0, heltec: 0, lata: 0 }, band: { sub: 3, b24: 3 }, extra: { bme: true, power: true }, level: 3 },
     preset: a => ({ ...(a.band === 'b24' ? { radio: 'e28' } : {}), ...(a.extras.includes('bme') ? { bme: 1 } : {}) }),
@@ -23,15 +28,17 @@ export const BOARDS = [
   {
     id: 'compact',
     name: 'Albatastic Compact',
-    desc: 'PCB compacta para E22/E22P y Pro Micro, a batería o solar con su hat.',
+    desc: tr('PCB compacta para E22/E22P y Pro Micro, a batería o solar con su hat.', 'Compact PCB for E22/E22P and Pro Micro, on battery or solar with its hat.'),
     thumb: 'boards/compact/assets/v12_top.png',
     load: () => import('./compact/board.js'),
     spec: {
-      size: '53 × 30 mm', shape: 'Rectangular', radios: 'E22P, E22, HT-RA62 · V2.2.1: también E80 y E28',
-      b24: 'Sólo V2.2.1 (E28)', power: 'Batería 1S directa', solar: 'Con el hat solar (encima o debajo)', gps: false, sensor: false,
-      screen: false, pm: 'Con pines por abajo · V2.2.1: soldado sin pines', level: 'Fácil', status: 'V1.2 testeada', ideal: 'Nodo versátil: portátil o fijo con hat',
+      size: '53 × 30 mm', shape: tr('Rectangular', 'Rectangular'), radios: tr('E22P, E22, HT-RA62 · V2.2.1: también E80 y E28', 'E22P, E22, HT-RA62 · V2.2.1: also E80 and E28'),
+      b24: tr('Sólo V2.2.1 (E28)', 'V2.2.1 only (E28)'), power: tr('Batería 1S directa', 'Direct 1S battery'),
+      solar: tr('Con el hat solar (encima o debajo)', 'With the solar hat (above or below)'), gps: false, sensor: false, screen: false,
+      pm: tr('Con pines por abajo · V2.2.1: soldado sin pines', 'On headers, bottom side · V2.2.1: soldered without headers'),
+      level: tr('Fácil', 'Easy'), status: tr('V1.2 testeada', 'V1.2 tested'), ideal: tr('Nodo versátil: portátil o fijo con hat', 'Versatile node: portable, or fixed with the hat'),
     },
-    fit: { use: { fijo: 2, portatil: 2, bolsillo: 1, heltec: 0, lata: 0 }, band: { sub: 3, b24: 2 }, extra: { power: true }, level: 1 },
+    fit: { use: { fijo: 2, portatil: 2, bolsillo: 1, heltec: 0, lata: 0 }, band: { sub: 3, b24: 2 }, extra: { power: true }, level: 1, tested: true },
     preset: a => ({
       ...(a.band === 'b24' ? { ver: 'v221', radio: 'e28' } : {}),
       ...(a.use === 'fijo' ? { power: 'hat' } : {}),
@@ -40,27 +47,29 @@ export const BOARDS = [
   {
     id: 'micro',
     name: 'Albatastic Micro',
-    desc: 'La más pequeña de la familia: E22/E22P y Pro Micro para nodos de bolsillo.',
+    desc: tr('La más pequeña de la familia: E22/E22P y Pro Micro para nodos de bolsillo.', 'The smallest of the family: E22/E22P and Pro Micro for pocket nodes.'),
     thumb: 'boards/micro/assets/v10_top.png',
     load: () => import('./micro/board.js'),
     spec: {
-      size: '39 × 25 mm', shape: 'Rectangular (tamaño del E22)', radios: 'E22P, E22',
-      b24: false, power: 'Batería 1S directa', solar: false, gps: false, sensor: false,
-      screen: false, pm: 'Con pines por abajo', level: 'Fácil', status: 'V1.0 testeada', ideal: 'Nodo de bolsillo con 1 W',
+      size: '39 × 25 mm', shape: tr('Rectangular (tamaño del E22)', 'Rectangular (E22 size)'), radios: 'E22P, E22',
+      b24: false, power: tr('Batería 1S directa', 'Direct 1S battery'), solar: false, gps: false, sensor: false,
+      screen: false, pm: tr('Con pines por abajo', 'On headers, bottom side'), level: tr('Fácil', 'Easy'),
+      status: tr('V1.0 testeada', 'V1.0 tested'), ideal: tr('Nodo de bolsillo con 1 W', 'Pocket node with 1 W'),
     },
-    fit: { use: { fijo: 0, portatil: 3, bolsillo: 3, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { power: true }, level: 1 },
+    fit: { use: { fijo: 0, portatil: 3, bolsillo: 3, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { power: true }, level: 1, tested: true },
     preset: () => ({}),
   },
   {
     id: 'schoka',
     name: 'Scho Ka Mesh',
-    desc: 'PCB circular para latas de Scho-Ka-Kola, con GPS, BME280 y radios intercambiables.',
+    desc: tr('PCB circular para latas de Scho-Ka-Kola, con GPS, BME280 y radios intercambiables.', 'Round PCB for Scho-Ka-Kola tins, with GPS, BME280 and swappable radios.'),
     thumb: 'boards/schoka/assets/v10_top.png',
     load: () => import('./schoka/board.js'),
     spec: {
-      size: 'Ø 85 mm', shape: 'Circular (lata Scho-Ka-Kola)', radios: 'E22P, E22, E80, E28, HT-RA62',
-      b24: true, power: 'LiPo plana 1S + BMS', solar: false, gps: 'ATGM336H opcional', sensor: 'BME280 opcional',
-      screen: false, pm: 'Con pines, arriba', level: 'Media', status: 'V1.0 sin testear', ideal: 'Nodo portátil robusto dentro de una lata',
+      size: 'Ø 85 mm', shape: tr('Circular (lata Scho-Ka-Kola)', 'Round (Scho-Ka-Kola tin)'), radios: 'E22P, E22, E80, E28, HT-RA62',
+      b24: true, power: tr('LiPo plana 1S + BMS', 'Flat 1S LiPo + BMS'), solar: false, gps: tr('ATGM336H opcional', 'Optional ATGM336H'),
+      sensor: tr('BME280 opcional', 'Optional BME280'), screen: false, pm: tr('Con pines, arriba', 'On headers, top side'),
+      level: tr('Media', 'Medium'), status: tr('V1.0 sin testear', 'V1.0 untested'), ideal: tr('Nodo portátil robusto dentro de una lata', 'Rugged portable node inside a tin'),
     },
     fit: { use: { fijo: 1, portatil: 2, bolsillo: 0, heltec: 0, lata: 3 }, band: { sub: 3, b24: 2 }, extra: { gps: true, bme: true, power: true }, level: 2 },
     preset: a => ({
@@ -72,13 +81,14 @@ export const BOARDS = [
   {
     id: 'faketec24',
     name: 'FakeTec 2.4G',
-    desc: 'FakeTec con E28 a 2.4 GHz en formato Heltec.',
+    desc: tr('FakeTec con E28 a 2.4 GHz en formato Heltec.', 'FakeTec with a 2.4 GHz E28 in the Heltec form factor.'),
     thumb: 'boards/faketec24/assets/v21_top.png',
     load: () => import('./faketec24/board.js'),
     spec: {
-      size: '25 × 52 mm', shape: 'Formato Heltec V3', radios: 'E28-2G4M27SX',
-      b24: true, power: 'LiPo 1S (como un Heltec)', solar: false, gps: false, sensor: false,
-      screen: 'OLED SSD1306 opcional', pm: 'Directo o con hembras de perfil bajo', level: 'Media (E28 de paso fino)', status: 'V2.1 por testear', ideal: 'Nodo 2.4 GHz en cajas de Heltec',
+      size: '25 × 52 mm', shape: tr('Formato Heltec V3', 'Heltec V3 form factor'), radios: 'E28-2G4M27SX',
+      b24: true, power: tr('LiPo 1S (como un Heltec)', '1S LiPo (like a Heltec)'), solar: false, gps: false, sensor: false,
+      screen: tr('OLED SSD1306 opcional', 'Optional SSD1306 OLED'), pm: tr('Directo o con hembras de perfil bajo', 'Direct or on low-profile female headers'),
+      level: tr('Media (E28 de paso fino)', 'Medium (fine-pitch E28)'), status: tr('V2.1 por testear', 'V2.1 untested'), ideal: tr('Nodo 2.4 GHz en cajas de Heltec', '2.4 GHz node in Heltec cases'),
     },
     fit: { use: { fijo: 0, portatil: 3, bolsillo: 2, heltec: 3, lata: 0 }, band: { sub: 0, b24: 3 }, extra: { screen: true }, level: 2 },
     preset: a => (a.extras.includes('screen') ? { oled: 1 } : {}),
@@ -87,7 +97,8 @@ export const BOARDS = [
 
 // Filas de la comparativa: [clave de spec, etiqueta]
 export const COMPARE = [
-  ['ideal', 'Ideal para'], ['size', 'Tamaño'], ['shape', 'Forma'], ['radios', 'Radios'], ['b24', '2.4 GHz'],
-  ['power', 'Alimentación'], ['solar', 'Solar'], ['gps', 'GPS'], ['sensor', 'Sensor ambiental'], ['screen', 'Pantalla'],
-  ['pm', 'Pro Micro'], ['level', 'Dificultad'], ['status', 'Estado'],
+  ['ideal', tr('Ideal para', 'Best for')], ['size', tr('Tamaño', 'Size')], ['shape', tr('Forma', 'Shape')], ['radios', tr('Radios', 'Radios')],
+  ['b24', '2.4 GHz'], ['power', tr('Alimentación', 'Power')], ['solar', 'Solar'], ['gps', 'GPS'],
+  ['sensor', tr('Sensor ambiental', 'Environment sensor')], ['screen', tr('Pantalla', 'Screen')], ['pm', 'Pro Micro'],
+  ['level', tr('Dificultad', 'Difficulty')], ['status', tr('Estado', 'Status')],
 ];
