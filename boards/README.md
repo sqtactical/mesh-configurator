@@ -1,5 +1,7 @@
 # Añadir una placa
 
+[English](README.en.md) · **Español**
+
 > Guía paso a paso para contribuir: [CONTRIBUTING.md](../CONTRIBUTING.md). Plantilla: [`_template/`](_template/). Este fichero es la referencia técnica.
 
 1. **Exporta los Gerbers** de cada versión de la placa.
@@ -37,3 +39,5 @@
 
 **Paso**: `{ title, text, targets?, ghost?, removes?, sets?, side?, noDrop?, anim?, warn?, tips?, photo? }`.
 `targets` se colocan (animadas), `ghost` se ven transparentes como guía, `removes` desaparecen, `sets` activa flags que leen los modelos (p. ej. `trimmed`), `side: 'B'` gira la vista a la cara inferior y `side: 'S'` la pone casi de lado (para ver alturas).
+
+**Textos**: todo lo que ve el usuario (`label`, `name`, `desc`, `note`, `title`, `text`, `warn`, `tips`…) va como `tr('español', 'English')`, importado de `boards/common.js`. Si falta la traducción se muestra el español y `tools/check-boards.mjs` lo avisa.

@@ -1,6 +1,6 @@
 // BOARD TEMPLATE · copy it to boards/<your-id>/board.js and replace everything marked TODO.
 // (Spanish version of this template: board.js)
-// Full guide: CONTRIBUTING.en.md and boards/README.md. Real examples: boards/micro (simple),
+// Full guide: CONTRIBUTING.en.md and boards/README.en.md. Real examples: boards/micro (simple),
 // boards/compact (several versions and a hat) and boards/scout (the most complete one).
 //
 // Coordinates: mm in your Gerbers' coordinate system. Take the rectangles from boards/<id>/assets/<ver>_pins.json
