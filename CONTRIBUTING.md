@@ -1,5 +1,7 @@
 # Añadir tu placa
 
+[English](CONTRIBUTING.en.md) · **Español**
+
 ¿Tienes una PCB Meshtastic y quieres que salga en el configurador? Hay dos caminos:
 
 - **Sin programar:** abre un issue con la plantilla [Proponer una placa](https://github.com/sqtactical/mesh-configurator/issues/new?template=nueva-placa.yml). Pide el repositorio con los Gerbers, las opciones y el orden de montaje.

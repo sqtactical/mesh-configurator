@@ -21,7 +21,7 @@ The configuration lives in the URL (`?board=scout&ver=v13&radio=…`), so it can
 | Scho Ka Mesh | V1.0 | [sqtactical/Scho-Ka-Mesh](https://github.com/sqtactical/Scho-Ka-Mesh) |
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
 
-Want to add your board? See [CONTRIBUTING.md](CONTRIBUTING.md) (in Spanish): you can suggest it in an issue or add it yourself with a pull request based on [the template](boards/_template/board.js). Issues and pull requests in English are welcome too.
+Want to add your board? See [CONTRIBUTING.en.md](CONTRIBUTING.en.md): you can suggest it in an issue or add it yourself with a pull request based on [the template](boards/_template/board.js). Issues and pull requests in English are welcome too.
 
 ## Structure
 

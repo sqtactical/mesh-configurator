@@ -3,3 +3,6 @@ contact_links:
   - name: Guía para añadir tu placa
     url: https://github.com/sqtactical/mesh-configurator/blob/main/CONTRIBUTING.md
     about: Paso a paso para añadir tu PCB con un pull request.
+  - name: Guide to adding your board (English)
+    url: https://github.com/sqtactical/mesh-configurator/blob/main/CONTRIBUTING.en.md
+    about: Step by step guide to adding your PCB with a pull request.
