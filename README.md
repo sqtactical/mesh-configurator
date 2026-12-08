@@ -1,13 +1,15 @@
 # Mesh Configurator
 
+[English](README.en.md) · **Español**
+
 Configurador 3D para placas Meshtastic: eliges las opciones de la placa, te da el BOM y te guía en el montaje paso a paso.
-Es una página estática (sin servidor) publicada en GitHub Pages.
+Es una página estática (sin servidor) publicada en GitHub Pages, en español e inglés (botón ES/EN arriba a la derecha).
 
 1. **Configurar**: versión de la placa y opciones (radio, reguladores, sensores…). Las combinaciones incompatibles se filtran solas.
 2. **BOM**: generado para tu configuración, con exportación a CSV y copia como texto. Si pulsas una fila, se resalta la pieza en 3D.
 3. **Montaje**: pasos filtrados según tu configuración. En cada paso la cámara va a la huella, la pieza baja animada y los pads se marcan. El progreso se guarda en el navegador y se avanza con las flechas ← →.
 
-La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede compartir.
+La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede compartir. Añade `&lang=es` o `&lang=en` para forzar el idioma.
 
 ## Placas
 
@@ -36,6 +38,7 @@ boards/<placa>/board.js     datos de la placa: versiones, huellas, opciones, BOM
 boards/<placa>/assets/      texturas de la PCB y pines (generados desde los Gerbers)
 tools/build-assets.js       Gerbers (EasyEDA o KiCad) → texturas PNG + JSON de pines y contorno
 tools/gerber-geo.js         lectura de pads, taladros y contorno de los Gerbers
+tools/check-boards.mjs      comprueba todas las placas y configuraciones (también en la CI de cada PR)
 ```
 
 ## Probarlo en local
