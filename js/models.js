@@ -183,10 +183,10 @@ export const MODELS = {
     for (const s of [-1, 1]) box(g, w * 0.17, 0.57, d * 0.82, k.tin(), s * (w / 2 - w * 0.1));
   },
 
-  // condensador de tántalo caja B (3528): cuerpo amarillo, banda en el lado + (pad de 5 V)
+  // condensador de tántalo caja B (3528): cuerpo amarillo, banda en el lado + (pad de 5 V o p.plus = ±1)
   cap(g, w, d, p, k, ctx) {
     const plus = ctx.pins.find(q => q.net === '5V');
-    const s = plus && plus.x < 0 ? -1 : 1;
+    const s = p.plus || (plus && plus.x < 0 ? -1 : 1);
     rbox(g, 3.5, 1.9, 2.8, 0.12, k.M(0xd9a520, { roughness: 0.55 }));
     box(g, 0.7, 1.92, 2.82, k.M(0x7a4a12, { roughness: 0.5 }), s * 1.25);
     for (const t of [-1, 1]) box(g, 0.5, 1.0, 2.2, k.tin(), t * 1.85, 0, 0);
@@ -221,15 +221,17 @@ export const MODELS = {
 
   // ---- Pro Micro y pines ----
   promicro(g, w, d, p, k, ctx) {
-    // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo
-    const y = !ctx.flags.spacerOff ? SPACER_Y + 2.5 : ctx.cfg.socket ? 8.8 : 1.0, t = 1.0;
+    // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo.
+    // p.smd: sin pines, plano contra la placa y soldado por las almenas.
+    const y = p.smd ? 0.12 : !ctx.flags.spacerOff ? SPACER_Y + 2.5 : ctx.cfg.socket ? 8.8 : 1.0, t = 1.0;
+    if (p.smd) for (const q of ctx.pins) cyl(g, 0.55, 1.0, k.tin(), q.x, 0, q.z, 'y', 0.35, 12);
     if (EXTERNAL.promicro) {
       // modelo detallado: copia con materiales propios (el resaltado y el modo fantasma los modifican)
       const m = EXTERNAL.promicro.clone(true);
       m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
       m.position.y = y;
       g.add(m);
-      if (ctx.cfg.socket) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
+      if (ctx.cfg.socket && !p.smd) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
       return;
     }
     const top = k.tex(labelTex(['nRF52840'], { bg: '#121315', fg: '#2a2b2e', aspect: w / d, size: 0.12 }));
@@ -430,7 +432,134 @@ export const MODELS = {
     ipex(g, k, ix, t, iz);
     if (p.extra === 'xtal') rbox(g, 2.5, 0.8, 2, 0.2, k.metal(), cx + sw / 2 + 2, t, cz);
   },
+
+  // ---- piezas pequeñas ----
+  // Puente de soldadura de 2 o 3 pads según sus pines: une el central con el pad cuya net es p.bridgeNet
+  // (o el de un extremo con p.bridge = 'up' / 'down' sobre el eje largo); con 2 pads los une a los dos.
+  sjumper(g, w, d, p, k, ctx) {
+    const ps = ctx.pins.slice();
+    if (ps.length < 2) return MODELS.jumper(g, w, d, p, k, ctx);
+    const along = Math.abs(ps[0].x - ps[ps.length - 1].x) > Math.abs(ps[0].z - ps[ps.length - 1].z) ? 'x' : 'z';
+    ps.sort((a, b) => a[along] - b[along]);
+    let a = ps[0], b = ps[ps.length - 1];
+    if (ps.length === 3) {
+      const by = ctx.bridgeNet ? ps.find(q => q.net === ctx.bridgeNet) : ctx.bridge === 'up' ? ps[0] : ctx.bridge === 'down' ? ps[2] : null;
+      if (!by || by === ps[1]) return;
+      a = ps[1]; b = by;
+    }
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 10), k.tin());
+    const len = Math.hypot(a.x - b.x, a.z - b.z) + 1.1;
+    m.scale.set(along === 'x' ? len : 1.1, 0.55, along === 'x' ? 1.1 : len);
+    m.position.set((a.x + b.x) / 2, 0.12, (a.z + b.z) / 2);
+    g.add(m);
+  },
+
+  // SOT-23 / SOT-23-5 (supervisor, mosfet)
+  sot(g, w, d, p, k) { ic(g, k, 0, 0, 0, 2.9, 1.6, p.n || 6, { h: 1.1, rot: true }); },
+
+  // condensador cerámico (MLCC)
+  mlcc(g, w, d, p, k) {
+    box(g, w * 0.7, 0.8, d * 0.8, k.M(0xb59a6a, { roughness: 0.6 }));
+    for (const s of [-1, 1]) box(g, w * 0.16, 0.82, d * 0.82, k.tin(), s * (w / 2 - w * 0.1));
+  },
+
+  // electrolítico SMD (lata sobre base de plástico); p.plus = ±1 en z
+  ecapSmd(g, w, d, p, k) {
+    const s = Math.min(w, d);
+    box(g, s * 0.95, 0.9, s * 0.95, k.plastic());
+    cyl(g, s * 0.45, p.h || 7.7, k.M(0xbfc3c8, { metalness: 0.9, roughness: 0.3 }), 0, 0.9, 0);
+    box(g, s * 0.3, 0.02, s * 0.5, k.M(0x111111), 0, 0.9 + (p.h || 7.7), -(p.plus || -1) * s * 0.18);
+    for (const t of [-1, 1]) box(g, 1.2, 0.3, 2.2, k.tin(), 0, 0, t * (d / 2 - 1.2));
+  },
+
+  // electrolítico pasante tumbado: patas en los pines, cuerpo a lo largo de z alejándose de ellas
+  ecapLying(g, w, d, p, k, ctx) {
+    const r = Math.min(w, 13) / 2, L = d - 1.5;
+    const zp = ctx.pins.length ? ctx.pins[0].z : -d / 2;
+    const dir = zp < 0 ? 1 : -1; // el cuerpo va hacia el lado contrario de las patas
+    const zc = zp + dir * (L / 2 + 1.2);
+    const body = cyl(g, r, L, k.M(0x1c2a4a, { roughness: 0.4 }), 0, r + 0.3, zc, 'z');
+    cyl(g, r * 0.97, 0.5, k.metal(), 0, r + 0.3, zc + dir * (L / 2 - 0.2), 'z');
+    box(g, r * 0.5, 0.2, L, k.M(0xd0d4dc), r * 0.75, r * 1.75 + 0.3, zc); // banda del −
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, r + 0.3, 0.8); box(g, 0.6, 0.6, 1.6, k.metal(), q.x, r + 0.0, q.z + dir * 0.8); }
+    body.castShadow = true;
+  },
+
+  // separadores M3 entre la placa y un hat (p.h de alto) con sus tornillos
+  standoffs(g, w, d, p, k, ctx) {
+    const brass = k.M(0xc9a54a, { metalness: 1, roughness: 0.35 });
+    for (const q of ctx.pins) {
+      cyl(g, 2.75, p.h, brass, q.x, 0, q.z, 'y', 2.75, 6);
+      cyl(g, 2.7, 1.8, k.metal(), q.x, -1.6 - 1.8, q.z, 'y', 2.7, 24);       // tornillo por abajo
+      if (p.hatOn) cyl(g, 2.7, 1.8, k.metal(), q.x, p.h + 1.6, q.z, 'y', 2.7, 24); // y por encima del hat
+    }
+  },
+
+  // PCB secundaria con sus texturas (hat apilado). rect = contorno completo del hat.
+  hatpcb(g, w, d, p, k) {
+    const s = new THREE.Shape(), r = 5, x = -w / 2, y = -d / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + d - r); s.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+    s.lineTo(x + r, y + d); s.quadraticCurveTo(x, y + d, x, y + d - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 1.56, bevelEnabled: false }), k.M(0xb8a774, { roughness: 0.8 }));
+    body.rotation.x = -Math.PI / 2; body.position.y = 0.02; g.add(body);
+    for (const [url, top] of [[p.texTop, true], [p.texBottom, false]]) {
+      const t = hatTex(url, top);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), k.M(0xffffff, { map: t, transparent: true, roughness: 0.55, metalness: 0.05 }));
+      m.rotation.x = top ? -Math.PI / 2 : Math.PI / 2; m.position.y = top ? 1.61 : -0.01;
+      g.add(m);
+    }
+  },
+
+  // módulo GPS (ATGM336H) sobre tira de pines, con antena cerámica
+  gps(g, w, d, p, k, ctx) {
+    const y = 2.5;
+    const xs = ctx.pins.map(q => q.x), zh = ctx.pins[0]?.z ?? 0;
+    box(g, Math.max(...xs) - Math.min(...xs) + 2.54, 2.5, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    const top = k.tex(labelTex(['ATGM336H', 'GPS / BDS'], { bg: '#1b2f6b', fg: '#dde5f7', aspect: 2, size: 0.25 }));
+    rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x1b2f6b), 0, y, 0);
+    rbox(g, 9.7, 2.0, 10.1, 0.4, k.metal(), 0, y + 1, -zh * 0.25);
+    lbox(g, 8.5, 0.02, 4, k.metal(), top, 0, y + 3.0, -zh * 0.25);
+    ipex(g, k, w / 2 - 2.5, y + 1, -zh * 0.75);
+  },
+
+  // pantalla OLED 0,96" sobre tira de pines (los pines van en una columna en x = pin.x)
+  oled(g, w, d, p, k, ctx) {
+    const y = p.h ?? 8.5;
+    const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0]?.x ?? w / 2 - 1.3;
+    box(g, 2.5, y, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, (Math.max(...zs) + Math.min(...zs)) / 2);
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.2); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    rbox(g, w, 1.0, d, 0.5, k.pcb(0x1a3d8f), 0, y, 0);
+    const scr = k.M(0x05070a, { roughness: 0.08, metalness: 0.2, emissive: 0x0a2a4a, emissiveIntensity: 0.5 });
+    const sx = (xh > 0 ? -1 : 1) * 2.2;
+    box(g, w - 6.5, 1.4, d - 2.5, k.M(0x101114, { roughness: 0.3 }), sx, y + 1, 0);
+    box(g, w - 9, 0.02, d - 9, scr, sx, y + 2.4, 0);
+  },
+
+  // batería LiPo plana (pouch) con su BMS en el lado de los cables
+  lipo(g, w, d, p, k) {
+    const t = p.h || 6;
+    rbox(g, w, t, d, 1.2, k.M(0xc7ccd3, { metalness: 0.6, roughness: 0.45 }), 0, 0.6, 0);
+    const top = k.tex(labelTex(['LiPo 1S 3.7V', p.title || 'pouch'], { bg: '#d6dbe2', fg: '#4a5260', aspect: w / d, size: 0.14 }));
+    lbox(g, w * 0.8, 0.02, d * 0.6, k.metal(), top, 0, 0.6 + t, 0);
+    rbox(g, 6, 1.0, 22, 0.3, k.pcb(0x1f4fa6), -w / 2 + 3.5, 0.6 + t, 0); // BMS
+    for (const [c, dz] of [[0xc42020, -2], [0x111111, 2]]) box(g, 18, 0.9, 0.9, k.M(c, { roughness: 0.5 }), -w / 2 - 7, 0.6 + t + 0.2, dz);
+  },
 };
+
+// texturas de los hats (se cargan una vez)
+const hatTexCache = new Map();
+function hatTex(url, flipY) {
+  const key = url + flipY;
+  if (!hatTexCache.has(key)) {
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace; t.flipY = flipY; t.anisotropy = 8;
+    hatTexCache.set(key, t);
+  }
+  return hatTexCache.get(key);
+}
 
 function rows(pins) {
   const zs = [];

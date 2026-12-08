@@ -67,27 +67,55 @@ addEventListener('resize', resize);
 new ResizeObserver(resize).observe(canvas.parentElement);
 
 // ---------- piezas ----------
+// Pines de una pieza: los del JSON de EasyEDA (por referencia), una lista explícita (p.pins: [[x, y]...])
+// o, en placas sin datos de componentes (KiCad), los taladros y pads que caen dentro de su rectángulo.
 const pinsOf = ref => {
-  const p = D.VERSIONS[cfg.ver].parts[ref];
-  return pinsCache[cfg.ver]?.pins[p?.pinsFrom || ref] || [];
+  const V = D.VERSIONS[cfg.ver];
+  const p0 = V.parts[ref];
+  const geo = pinsCache[cfg.ver];
+  if (!p0 || !geo) return [];
+  const p = (p0.pinsFrom && V.parts[p0.pinsFrom]) || p0;
+  if (p.pins) return p.pins.map(([x, y, net]) => ({ x, y, th: !p.smdPins, net, side: p.side === 'B' ? 'B' : 'T' }));
+  const named = geo.pins?.[p0.pinsFrom || ref];
+  if (named) return named;
+  if (!geo.holes) return [];
+  const [x0, y0, x1, y1] = p.pinRect || p.rect, m = 0.3;
+  const inR = (x, y) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
+  const side = p.side === 'B' ? 'B' : 'T';
+  const holes = geo.holes.filter(h => h[2] >= 0.6 && h[2] < 1.6 && inR(h[0], h[1])).map(([x, y]) => ({ x, y, th: true }));
+  if (p.thOnly) return holes;
+  const pads = (geo.pads?.[side] || []).filter(q => inR(q[0], q[1]) && !holes.some(h => Math.hypot(h.x - q[0], h.y - q[1]) < 0.2))
+    .map(([x, y]) => ({ x, y, th: false, side }));
+  return [...holes, ...pads];
 };
 
+// p.rot: giro de la pieza sobre la placa (grados) · p.elev: altura extra sobre la cara superior
+// (piezas de un hat apilado) · p.flip: la pieza cuelga hacia abajo desde esa altura.
 function buildPart(ref, base, ctxExtra) {
   const p = { ...base, ...(D.partOverrides(cfg)[ref] || {}) };
   const [x0, y0, x1, y1] = p.rect;
-  const w = x1 - x0, d = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const bottom = p.side === 'B';
-  // pines en coordenadas locales de la pieza
-  const pins = pinsOf(ref).map(q => ({ x: q.x - cx, z: bottom ? q.y - cy : -(q.y - cy), th: q.th, net: q.net }));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const down = p.side === 'B' || p.flip;
+  const rot = (p.rot || 0) * Math.PI / 180;
+  const q90 = Math.round((p.rot || 0) / 90) % 2 !== 0;
+  const w = q90 ? y1 - y0 : x1 - x0, d = q90 ? x1 - x0 : y1 - y0;
+  // pines en coordenadas locales de la pieza (deshaciendo el giro)
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const pins = pinsOf(ref).map(q => {
+    const lx = q.x - cx, lz = down ? q.y - cy : -(q.y - cy);
+    return { x: c * lx - s * lz, z: s * lx + c * lz, th: q.th, net: q.net };
+  });
   const inner = new THREE.Group();
   const k = kit();
-  MODELS[p.kind](inner, w, d, p, k, { pins, cfg, bridge: p.bridge, ...ctxExtra });
+  MODELS[p.kind](inner, w, d, p, k, { pins, cfg, bridge: p.bridge, bridgeNet: p.bridgeNet, ...ctxExtra });
   inner.traverse(o => { if (o.isMesh) { o.userData.ref = ref; o.castShadow = true; o.receiveShadow = true; } });
+  const spin = new THREE.Group(); spin.rotation.y = rot; spin.add(inner);
   const outer = new THREE.Group();
-  outer.add(inner);
+  outer.add(spin);
   const [wx, wz] = toWorld(cx, cy);
-  if (bottom) { outer.position.set(wx, -0.8, wz); outer.rotation.x = Math.PI; }
-  else outer.position.set(wx, 0.8, wz);
+  const y = p.elev != null ? 0.8 + p.elev : down ? -0.8 : 0.8;
+  outer.position.set(wx, y, wz);
+  if (down) outer.rotation.x = Math.PI;
   outer.userData = { ref, label: p.label, inner, side: p.side || 'T' };
   return outer;
 }
@@ -99,6 +127,15 @@ function roundedRect(w, h, r) {
   s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
   s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
   s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+// Forma de la placa: el contorno real de los Gerbers (con ventanas) o, si no lo hay, un rectángulo redondeado.
+function boardShape(loops) {
+  if (!loops?.length) return roundedRect(B.w, B.h, 5);
+  const pts = l => l.map(([x, y]) => new THREE.Vector2(x - B.cx, y - B.cy));
+  const s = new THREE.Shape(pts(loops[0]));
+  for (const l of loops.slice(1)) s.holes.push(new THREE.Path(pts(l)));
   return s;
 }
 
@@ -119,7 +156,7 @@ async function buildBoard() {
   if (builtVer === cfg.ver) return;
   boardMeshes.forEach(m => boardG.remove(m));
   const [top, bot] = await Promise.all([loadTex(`${V.tex}_top.png`, true), loadTex(`${V.tex}_bottom.png`, false)]);
-  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(B.w, B.h, 5), { depth: 1.58, bevelEnabled: false }),
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(boardShape(pinsCache[cfg.ver].outline), { depth: 1.58, bevelEnabled: false, curveSegments: 4 }),
     new THREE.MeshStandardMaterial({ color: 0xb8a774, roughness: 0.8 }));
   body.rotation.x = -Math.PI / 2; body.position.y = -0.79;
   const mk = (tex, rx, y) => {
@@ -154,7 +191,8 @@ function showPads(refs, side) {
   padsG.children.forEach(m => m.geometry.dispose());
   padsG.clear();
   const seen = new Set();
-  for (const ref of refs) for (const p of pinsOf(ref)) {
+  const V = D.VERSIONS[cfg.ver];
+  for (const ref of refs.filter(r => V.parts[r]?.elev == null)) for (const p of pinsOf(ref)) {
     const key = p.x + ',' + p.y; if (seen.has(key)) continue; seen.add(key);
     if (!p.th && p.side !== side) continue;
     const geo = p.th ? new THREE.RingGeometry(0.8, 1.15, 24) : new THREE.RingGeometry(0.5, 0.75, 4, 1);
@@ -186,14 +224,21 @@ function overview(side = 'T') {
 }
 function focusRefs(refs, side = 'T') {
   const V = D.VERSIONS[cfg.ver];
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const r of refs) { const p = V.parts[r]; if (!p) continue; x0 = Math.min(x0, p.rect[0]); y0 = Math.min(y0, p.rect[1]); x1 = Math.max(x1, p.rect[2]); y1 = Math.max(y1, p.rect[3]); }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, ey = 0;
+  const ov = D.partOverrides(cfg);
+  for (const r of refs) {
+    if (!V.parts[r]) continue;
+    const p = { ...V.parts[r], ...(ov[r] || {}) };
+    x0 = Math.min(x0, p.rect[0]); y0 = Math.min(y0, p.rect[1]); x1 = Math.max(x1, p.rect[2]); y1 = Math.max(y1, p.rect[3]);
+    if (Math.abs(p.elev || 0) > Math.abs(ey)) ey = p.elev; // la altura más alejada de la placa (un hat puede ir debajo)
+  }
   if (!isFinite(x0)) return overview(side);
   const [cx, cz] = toWorld((x0 + x1) / 2, (y0 + y1) / 2);
   const size = Math.max(x1 - x0, y1 - y0, 12);
   const dist = size * 2.2 + 55;
-  const s = side === 'B' ? -1 : 1;
-  const t = new THREE.Vector3(cx, 0, cz);
+  // 'S': vista casi lateral (para ver entre la placa y un hat apilado)
+  const s = side === 'B' ? -1 : side === 'S' ? 0.12 : 1;
+  const t = new THREE.Vector3(cx, side === 'S' ? ey / 2 : ey, cz);
   flyTo(t.clone().add(new THREE.Vector3(-0.3, 1 * s, 0.8).normalize().multiplyScalar(dist)), t);
 }
 
@@ -376,7 +421,7 @@ function renderStep() {
     ${s.warn.map(w => `<div class="warn">${w}</div>`).join('')}
     ${s.tips.map(t => `<div class="tipbox">${t}</div>`).join('')}
     ${s.anim === 'unplug' ? '<button id="replay">▶ Repetir animación</button>' : ''}
-    ${s.photo ? `<img src="${D.PHOTOS[s.photo]}" alt="" loading="lazy" onerror="this.remove()">` : ''}`;
+    ${s.photo && D.PHOTOS?.[s.photo] ? `<img src="${D.PHOTOS[s.photo]}" alt="" loading="lazy" onerror="this.remove()">` : ''}`;
   $('#replay')?.addEventListener('click', () => s.targets.forEach(r => animate(r, 'unplug')));
   $('#done').checked = done.has(s.title);
   $('#prev').disabled = stepIdx === 0;

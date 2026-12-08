@@ -14,6 +14,10 @@ La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede
 | Placa | Versiones | Origen |
 |---|---|---|
 | Albatastic Scout | v1.2.1 (sub-GHz + 2.4G), v1.3 2.4G | [sqtactical/Albatastic-Scout](https://github.com/sqtactical/Albatastic-Scout) |
+| Albatastic Compact | V1.2, V1.3.1, V2.2.1 (a batería o con hat solar) | [sqtactical/Albatastic_Node](https://github.com/sqtactical/Albatastic_Node) |
+| Albatastic Micro | V1.0, V1.1 | [sqtactical/PCB-Albatastic-micro](https://github.com/sqtactical/PCB-Albatastic-micro) |
+| Scho Ka Mesh | V1.0 | [sqtactical/Scho-Ka-Mesh](https://github.com/sqtactical/Scho-Ka-Mesh) |
+| FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
 
 Para añadir otra placa, mira [boards/README.md](boards/README.md).
 
@@ -24,9 +28,11 @@ index.html, css/            interfaz
 js/app.js                   escena Three.js (desde CDN), formulario, BOM y pasos (común a todas las placas)
 js/models.js                catálogo de modelos 3D simplificados (Pro Micro, radios, MPPT, reguladores…)
 boards/index.js             registro de placas
+boards/common.js            radios, reguladores, divisores, enlaces y pasos compartidos (Pro Micro, radio)
 boards/<placa>/board.js     datos de la placa: versiones, huellas, opciones, BOM y pasos
 boards/<placa>/assets/      texturas de la PCB y pines (generados desde los Gerbers)
-tools/build-assets.js       Gerbers → texturas PNG + JSON de pines
+tools/build-assets.js       Gerbers (EasyEDA o KiCad) → texturas PNG + JSON de pines y contorno
+tools/gerber-geo.js         lectura de pads, taladros y contorno de los Gerbers
 ```
 
 ## Probarlo en local
