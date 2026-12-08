@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOARDS } from '../boards/index.js';
-import { MODELS, kit } from './models.js';
+import { MODELS, kit, loadExternalModels } from './models.js';
 
 // ---------- estado ----------
 const $ = s => document.querySelector(s);
@@ -448,7 +448,7 @@ window.__mc = { get parts() { return parts; }, camera, controls, scene, board: D
 
 resize();
 camera.position.set(-70, 130, 120);
-update(true).then(() => setTab(tab)).catch(err => {
+loadExternalModels().then(() => update(true)).then(() => setTab(tab)).catch(err => {
   $('#loading').textContent = 'Error cargando la placa: ' + err.message;
   console.error(err);
 });

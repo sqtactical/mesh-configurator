@@ -4,6 +4,60 @@
 // ctx.pins: pines de la pieza en coordenadas locales { x, z, th }.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+// ---------- modelos 3D externos (GLB) ----------
+// Se precargan una vez; si alguno falla, el modelo procedural sirve de respaldo.
+// fix: transforma del sistema del modelo al de la pieza (mm, Y arriba, centro en los pines).
+const EXTERNAL_DEFS = {
+  // Pro Micro nRF52840 (OBJ de 3D Builder → GLB con gltf-transform). Unidades 0.25 mm, Z arriba,
+  // largo en Y con el USB-C en +Y. Centro de las filas de pines: (4089.55, -3112.65).
+  promicro: {
+    url: 'models/promicro.glb', scale: 0.25, pinCenter: [4089.55, -3112.65], pcbBottomZ: 11.4,
+    // acabados por material (nombres del OBJ original); el resto conserva su color
+    looks: {
+      default: { color: 0x141517, roughness: 0.55 },                // máscara de soldadura
+      mtl1_0: { color: 0x141517, roughness: 0.6 },                  // PCB
+      mtl2_0: { color: 0xd4a94a, metalness: 1, roughness: 0.35 },   // pads y almenas
+      mtl6_0: { color: 0xd4a94a, metalness: 1, roughness: 0.35 },
+      mtl3_0: { color: 0xc3c7cc, metalness: 0.9, roughness: 0.3 },  // USB-C
+      mtl21_0: { color: 0x1c1c1e, roughness: 0.4 },                 // nRF52840
+      mtl20_0: { metalness: 0.6, roughness: 0.35 },
+    },
+  },
+};
+export const EXTERNAL = {};
+export async function loadExternalModels() {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(Object.entries(EXTERNAL_DEFS).map(async ([k, d]) => {
+    try {
+      const gltf = await loader.loadAsync(d.url);
+      const s = d.scale, [cx, cy] = d.pinCenter;
+      // (mx, my, mz) → X = -(my - cy)·s (USB-C hacia -X), Y = (mz - z0)·s, Z = -(mx - cx)·s
+      const m = new THREE.Matrix4().set(
+        0, -s, 0, cy * s,
+        0, 0, s, -d.pcbBottomZ * s,
+        -s, 0, 0, cx * s,
+        0, 0, 0, 1);
+      const root = new THREE.Group();
+      gltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = o.receiveShadow = true;
+        const look = d.looks?.[o.material.name];
+        o.material.roughness = 0.6; o.material.metalness = 0;
+        if (look) {
+          if (look.color !== undefined) o.material.color.set(look.color);
+          for (const key of ['roughness', 'metalness']) if (look[key] !== undefined) o.material[key] = look[key];
+        }
+      });
+      gltf.scene.updateMatrixWorld(true);
+      const inner = gltf.scene; inner.matrixAutoUpdate = false; inner.matrix.copy(m);
+      root.add(inner);
+      EXTERNAL[k] = root;
+    } catch (e) { console.warn('modelo externo no disponible:', k, e); }
+  }));
+}
 
 // ---------- materiales y texturas ----------
 const texCache = new Map();
@@ -169,6 +223,15 @@ export const MODELS = {
   promicro(g, w, d, p, k, ctx) {
     // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo
     const y = !ctx.flags.spacerOff ? SPACER_Y + 2.5 : ctx.cfg.socket ? 8.8 : 1.0, t = 1.0;
+    if (EXTERNAL.promicro) {
+      // modelo detallado: copia con materiales propios (el resaltado y el modo fantasma los modifican)
+      const m = EXTERNAL.promicro.clone(true);
+      m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
+      m.position.y = y;
+      g.add(m);
+      if (ctx.cfg.socket) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
+      return;
+    }
     const top = k.tex(labelTex(['nRF52840'], { bg: '#121315', fg: '#2a2b2e', aspect: w / d, size: 0.12 }));
     rbox(g, w, t, d, 0.4, k.pcb(0x141517), 0, y, 0);
     lbox(g, w - 1, 0.01, d - 4.5, k.pcb(0x141517), top, 0, y + t, 0);
