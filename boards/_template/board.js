@@ -1,4 +1,5 @@
 // PLANTILLA DE PLACA · cópiala a boards/<tu-id>/board.js y sustituye todo lo marcado con TODO.
+// (English version of this template: board.en.js)
 // Guía completa: CONTRIBUTING.md y boards/README.md. Ejemplos reales: boards/micro (sencilla),
 // boards/compact (varias versiones y hat) y boards/scout (la más completa).
 //

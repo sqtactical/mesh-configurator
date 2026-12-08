@@ -1,5 +1,6 @@
 // PLANTILLA DEL REGISTRO · copia este objeto al final de la lista BOARDS de boards/index.js
 // y rellena los TODO. Este fichero no se carga: es sólo de referencia.
+// (English version of this template: registro.en.js)
 // Textos: tr('español', 'English'); si no sabes inglés, deja sólo el español.
 import { tr } from '../../js/i18n.js';
 

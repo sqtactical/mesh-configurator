@@ -20,8 +20,13 @@ const { BOARDS: REGISTERED, COMPARE } = await imp('boards/index.js');
 
 // --template: comprueba la plantilla boards/_template (sin texturas, que no existen)
 const TEMPLATE = process.argv.includes('--template');
+// (las dos versiones: español y board.en.js / registro.en.js en inglés)
+const tpl = async (reg, board, tag) => {
+  const e = (await imp(`boards/_template/${reg}`)).ENTRY;
+  return { ...e, name: `${e.name} (${tag})`, load: () => imp(`boards/_template/${board}`) };
+};
 const BOARDS = TEMPLATE
-  ? [{ ...(await imp('boards/_template/registro.js')).ENTRY, load: () => imp('boards/_template/board.js') }]
+  ? [await tpl('registro.js', 'board.js', 'es'), await tpl('registro.en.js', 'board.en.js', 'en')]
   : REGISTERED;
 const exists = p => TEMPLATE || existsSync(join(ROOT, p));
 

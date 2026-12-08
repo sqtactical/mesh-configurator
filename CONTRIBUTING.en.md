@@ -49,7 +49,7 @@ Where the pins come from:
 
 ## 3. Write `boards/<id>/board.js`
 
-Copy [`boards/_template/board.js`](boards/_template/board.js) to `boards/<id>/board.js` and fill in the `TODO`s. For inspiration, look at the existing boards:
+Copy [`boards/_template/board.en.js`](boards/_template/board.en.js) (the template with English comments) to `boards/<id>/board.js` and fill in the `TODO`s. For inspiration, look at the existing boards:
 
 | Board | Shows… |
 |---|---|
@@ -109,7 +109,7 @@ If you don't speak Spanish, write the same English text in both (`tr('Solder R1 
 
 ## 4. Register it in `boards/index.js`
 
-Copy the object from [`boards/_template/registro.js`](boards/_template/registro.js) to the end of the `BOARDS` list and fill it in:
+Copy the object from [`boards/_template/registro.en.js`](boards/_template/registro.en.js) to the end of the `BOARDS` list and fill it in:
 
 - **`thumb`:** the home-page thumbnail (usually `<versionId>_top.png`).
 - **`spec`:** its data in the comparison table.
