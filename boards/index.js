@@ -34,14 +34,15 @@ export const BOARDS = [
     spec: {
       size: '53 × 30 mm', shape: tr('Rectangular', 'Rectangular'), radios: tr('E22P, E22, HT-RA62 · V2.2.1: también E80 y E28', 'E22P, E22, HT-RA62 · V2.2.1: also E80 and E28'),
       b24: tr('Sólo V2.2.1 (E28)', 'V2.2.1 only (E28)'), power: tr('Batería 1S directa', 'Direct 1S battery'),
-      solar: tr('Con el hat solar (encima o debajo)', 'With the solar hat (above or below)'), gps: false, sensor: false, screen: false,
+      solar: tr('Con el hat solar (encima o debajo)', 'With the solar hat (above or below)'), gps: tr('Opcional, cableado a pads', 'Optional, wired to pads'), sensor: false, screen: false,
       pm: tr('Con pines por abajo · V2.2.1: soldado sin pines', 'On headers, bottom side · V2.2.1: soldered without headers'),
       level: tr('Fácil', 'Easy'), status: tr('V1.2 testeada', 'V1.2 tested'), ideal: tr('Nodo versátil: portátil o fijo con hat', 'Versatile node: portable, or fixed with the hat'),
     },
-    fit: { use: { fijo: 2, portatil: 2, bolsillo: 1, heltec: 0, lata: 0 }, band: { sub: 3, b24: 2 }, extra: { power: true }, level: 1, tested: true },
+    fit: { use: { fijo: 2, portatil: 2, bolsillo: 1, heltec: 0, lata: 0 }, band: { sub: 3, b24: 2 }, extra: { gps: true, power: true }, level: 1, tested: true },
     preset: a => ({
       ...(a.band === 'b24' ? { ver: 'v221', radio: 'e28' } : {}),
       ...(a.use === 'fijo' ? { power: 'hat' } : {}),
+      ...(a.extras.includes('gps') ? { gps: 1 } : {}),
     }),
   },
   {
@@ -52,12 +53,12 @@ export const BOARDS = [
     load: () => import('./micro/board.js'),
     spec: {
       size: '39 × 25 mm', shape: tr('Rectangular (tamaño del E22)', 'Rectangular (E22 size)'), radios: 'E22P, E22',
-      b24: false, power: tr('Batería 1S directa', 'Direct 1S battery'), solar: false, gps: false, sensor: false,
+      b24: false, power: tr('Batería 1S directa', 'Direct 1S battery'), solar: false, gps: tr('V1.1: opcional, cableado a pads', 'V1.1: optional, wired to pads'), sensor: false,
       screen: false, pm: tr('Con pines por abajo', 'On headers, bottom side'), level: tr('Fácil', 'Easy'),
       status: tr('V1.0 testeada', 'V1.0 tested'), ideal: tr('Nodo de bolsillo con 1 W', 'Pocket node with 1 W'),
     },
-    fit: { use: { fijo: 0, portatil: 3, bolsillo: 3, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { power: true }, level: 1, tested: true },
-    preset: () => ({}),
+    fit: { use: { fijo: 0, portatil: 3, bolsillo: 3, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { gps: true, power: true }, level: 1, tested: true },
+    preset: a => (a.extras.includes('gps') ? { ver: 'v11', gps: 1 } : {}),
   },
   {
     id: 'schoka',

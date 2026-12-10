@@ -118,6 +118,32 @@ export const T = {
 // Pasos del Pro Micro con tiras de pines (zócalo opcional).
 // o.side: cara donde va el Pro Micro ('T' o 'B'); o.underWarn: aviso sobre la otra cara;
 // o.rows: texto con los pines por fila; o.usb: hacia dónde va el USB-C; o.refs: nombres de las piezas.
+// ---- GPS cableado a pads (Compact, Micro): MOSFET que corta la masa del GPS + 10 kΩ de pull-down ----
+export const GPS_Q = (rect, extra = {}) => ({ kind: 'sot23', rect, side: 'B', label: tr('Q1 · MOSFET de encendido del GPS', 'Q1 · GPS power MOSFET'), ...extra });
+export const GPS_R = (rect, extra = {}) => ({ kind: 'resistor', rect, side: 'B', text: '103', label: tr('R3 · 10 kΩ del GPS (103)', 'R3 · GPS 10 kΩ (103)'), ...extra });
+export function gpsRows(pads) {
+  return [
+    { group: G.gps, ref: '—', name: tr('Módulo GPS ATGM336H (u otro UART a 9600)', 'ATGM336H GPS module (or another 9600 baud UART one)'), qty: 1, link: BUY.gps,
+      note: tr(`Cableado a los pads ${pads}.`, `Wired to the ${pads} pads.`) },
+    { group: G.gps, ref: 'Q1', name: tr('MOSFET canal N SOT-23 (AO3400 o similar)', 'SOT-23 N-channel MOSFET (AO3400 or similar)'), qty: 1, link: null,
+      note: tr('Corta la masa del GPS: el firmware lo apaga para ahorrar batería.', 'Switches the GPS ground: the firmware turns it off to save battery.') },
+    { group: G.gps, ref: 'R3', name: tr('Resistencia 10 kΩ (103)', '10 kΩ resistor (103)'), qty: 1, link: BUY.res1206,
+      note: tr('Mantiene el MOSFET apagado mientras arranca el Pro Micro.', 'Keeps the MOSFET off while the Pro Micro boots.') },
+  ];
+}
+export function gpsSteps(pads) {
+  return [
+    { title: tr('Encendido del GPS (Q1 y 10 kΩ)', 'GPS power switch (Q1 and 10 kΩ)'), side: 'B', targets: ['Q1', 'R3'],
+      text: tr('Por la cara de abajo, suelda el MOSFET Q1 en su huella SOT-23 (sólo encaja de una forma: dos patas a un lado y una al otro) y la resistencia de 10 kΩ (103) a su lado.',
+        'On the bottom side, solder the Q1 MOSFET on its SOT-23 footprint (it only fits one way: two legs on one side and one on the other) and the 10 kΩ (103) resistor next to it.'),
+      tips: [tr('Sin ellos el GPS no recibe masa: si no vas a usar GPS, déjalos sin poner.', 'Without them the GPS gets no ground: if you are not using a GPS, leave them out.')] },
+    { title: tr('Cablear el GPS', 'Wire up the GPS'), side: 'B', targets: [],
+      text: tr(`Une el módulo GPS a los pads ${pads} con cables cortos. Cruza las señales: TX del GPS al pad RX y RX del GPS al pad TX.`,
+        `Connect the GPS module to the ${pads} pads with short wires. Cross the signals: GPS TX to the RX pad and GPS RX to the TX pad.`),
+      tips: [tr('Pega el GPS con la antena cerámica hacia el cielo y lejos de la antena LoRa.', 'Stick the GPS with its ceramic antenna facing the sky and away from the LoRa antenna.')] },
+  ];
+}
+
 export function proMicroSteps(cfg, o) {
   const r = { pins: 'U5_PINS', spacer: 'U5_SPACER', socket: 'U5_SOCKET', pm: 'U5', ...o.refs };
   const side = o.side || 'T';

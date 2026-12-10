@@ -1,14 +1,14 @@
 // Placa: Albatastic Compact (https://github.com/sqtactical/Albatastic_Node)
 // Coordenadas en mm en el sistema de cada Gerber (V1.2 es KiCad; V1.3.1 y V2.2.1 son EasyEDA).
 // El Pro Micro va por la cara de ABAJO: el E22 ocupa la de arriba y tapa sus agujeros.
-import { tr, AE, RADIOS, BANDS, REGULATORS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
+import { tr, AE, RADIOS, BANDS, REGULATORS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows, GPS_Q, GPS_R, gpsRows, gpsSteps } from '../common.js';
 
 export const META = {
   id: 'compact',
   name: 'Albatastic Compact',
   source: { label: 'sqtactical/Albatastic_Node', url: 'https://github.com/sqtactical/Albatastic_Node' },
 };
-export const BOOL_KEYS = ['socket', 'reset', 'tant'];
+export const BOOL_KEYS = ['socket', 'reset', 'tant', 'gps'];
 const RAW = f => `https://raw.githubusercontent.com/sqtactical/Albatastic_Node/main/imagenes/${f}`;
 export const PHOTOS = { pins: RAW('Montaje_1.jpg'), promicro: RAW('Montaje_2.jpg'), socket: RAW('Montaje_3.jpg') };
 
@@ -59,6 +59,8 @@ const PARTS_V131 = {
   JP2: { kind: 'sjumper', rect: [49.4, 8.0, 50.7, 10.5], label: tr('JP2 · BAT− a GND', 'JP2 · BAT− to GND') },
   JP1: { kind: 'sjumper', rect: [46.1, 25.5, 47.4, 27.9], side: 'B', label: tr('JP1 · Pro Micro a 5 V', 'JP1 · Pro Micro to 5 V') },
   JPBAT: { kind: 'sjumper', rect: [46.0, 21.8, 48.5, 23.2], side: 'B', pinsFrom: 'BAT', label: tr('Jumper BAT (todo a batería)', 'BAT jumper (everything on battery)') },
+  Q1: GPS_Q([22.3, 1.8, 25.9, 4.8]),
+  R3: GPS_R([16.69, 1.99, 19.89, 3.59], { pinsFrom: '103' }),
   ...hatParts(-118.24, 117.73),
 };
 
@@ -79,6 +81,8 @@ export const VERSIONS = {
       SW1: { kind: 'button', rect: [151.0, -92.95, 155.0, -90.05], side: 'B', label: 'RST · Reset' },
       SWE22P1: { kind: 'sjumper', rect: [142.9, -103.1, 145.6, -101.7], side: 'B', smdPins: true,
         pins: [[143.25, -102.4], [144.2, -102.4], [145.15, -102.4]], label: T.selE22 },
+      Q1: GPS_Q([124.6, -107.5, 128.2, -104.6], { smdPins: true, pins: [[127.5, -105.1], [127.5, -107], [125.23, -106.05]] }),
+      R3: GPS_R([126.2, -102.64, 127.8, -99.44], { rot: 90 }),
       ...hatParts(),
     },
     radios: ['e22p', 'e22', 'ra62'],
@@ -109,6 +113,7 @@ export const VERSIONS = {
         label: tr('U8 · HW-085 (sólo E22/E22P)', 'U8 · HW-085 (E22/E22P only)') },
       C1: PARTS_V131.C1, R1: PARTS_V131.R1, R2: PARTS_V131.R2, SW1: PARTS_V131.SW1,
       SWE22P1: PARTS_V131.SWE22P1, JP2: PARTS_V131.JP2, JP1: PARTS_V131.JP1,
+      Q1: PARTS_V131.Q1, R3: GPS_R([16.69, 1.99, 19.89, 3.59]),
       ...hatParts(-118.24, 117.73),
     },
     radios: ['e22p', 'e22', 'e80', 'e28', 'ra62'],
@@ -140,7 +145,8 @@ export const MPPTS = {
   cn3791: { name: 'CN3791', parts: ['HAT_CN3791'], link: AE('1005008286456080'), desc: tr('Módulo CN3791 con pines.', 'CN3791 module with pins.') },
 };
 
-export const DEFAULTS = { ver: 'v12', radio: 'e22p', band: 'b', reg: 'direct', power: 'bat', hatPos: 'top', mppt: 'sd05', div: 'r680k', socket: false, reset: true, tant: true };
+export const DEFAULTS = { ver: 'v12', radio: 'e22p', band: 'b', reg: 'direct', power: 'bat', hatPos: 'top', mppt: 'sd05', div: 'r680k', socket: false, reset: true, tant: true, gps: false };
+const GPS_PADS = tr('GPS (5V, GND, RX, TX) de la cara de abajo', 'GPS (5V, GND, RX, TX) on the bottom side');
 
 export function regulatorsFor(cfg) {
   const p = RADIOS[cfg.radio].power;
@@ -180,6 +186,7 @@ export function form(cfg) {
     { type: 'checks', items: [
       ...(V.smdPM ? [] : [{ key: 'socket', label: T.socketOpt }]),
       { key: 'reset', label: T.resetStep },
+      { key: 'gps', label: tr('GPS (con su MOSFET y 10 kΩ)', 'GPS (with its MOSFET and 10 kΩ)') },
       ...(V.parts.C1 && RADIOS[cfg.radio].power === '5V' ? [{ key: 'tant', label: T.tant }] : []),
     ] },
   ];
@@ -212,6 +219,7 @@ export function buildBOM(cfg) {
     note: tr('Recomendable. Polarizado.', 'Recommended. Polarized.') });
   if (cfg.reg === 'hw085') rows.push({ group: G.radio, ref: 'U8', name: 'Boost HW-085 (MT3608)', qty: 1, link: REGULATORS.hw085.link,
     note: tr('Recomendable si sólo va a batería.', 'Recommended if it runs on battery only.') });
+  if (cfg.gps) rows.push(...gpsRows(GPS_PADS));
   if (cfg.power === 'hat') {
     const m = MPPTS[cfg.mppt];
     const under = tr('Cara de abajo del hat.', 'Bottom side of the hat.');
@@ -276,6 +284,7 @@ export function buildSteps(cfg) {
       'Solder the HW-085 on its bottom-side footprint (labelled "Only for E22/E22P"). It powers the E22 at 5 V from the battery.'),
     warn: [tr('Mide 5 V a la salida antes de conectar la batería definitiva.', 'Measure 5 V at the output before connecting the final battery.')] });
   if (cfg.reset) add({ title: T.resetStep, side: 'B', targets: ['SW1'], text: tr('Suelda el pulsador de reset (opcional).', 'Solder the reset button (optional).') });
+  if (cfg.gps) gpsSteps(GPS_PADS).forEach(add);
 
   // ---- energía ----
   if (P.JP2) add({ title: tr('JP2 · BAT− a GND', 'JP2 · BAT− to GND'), targets: ['JP2'],
@@ -331,6 +340,7 @@ export function partsUsed(cfg) {
   if (!V.smdPM) p.push('U5_PINS', 'U5_SPACER');
   if (cfg.socket) p.push('U5_SOCKET');
   if (cfg.reset) p.push('SW1');
+  if (cfg.gps) p.push('Q1', 'R3');
   if (hasC1(cfg)) p.push('C1');
   if (RADIOS[cfg.radio].bands) p.push('SWE22P1');
   if (cfg.reg === 'hw085') p.push('U8');

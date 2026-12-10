@@ -13,8 +13,8 @@ export const PHOTOS = {};
 const PM = [94.63, -139.48, 112.63, -105.88];
 const PARTS = {
   U8: { kind: 'radio', rect: [95.63, -105.92, 111.63, -85.92], rot: -90, h: 2.8, pcb: 0x1d5e3c, shield: [0.3, 0.06, 0.97, 0.94], ipex: [-7.5, 0], label: 'U8 · E28-2G4M27SX' },
-  U2_SOCKET: { kind: 'femaleHeaders', rect: PM, pinsFrom: 'U2', label: tr('Tiras hembra de perfil bajo (zócalo)', 'Low-profile female headers (socket)') },
-  U2: { kind: 'promicro', rect: PM, rot: 90, label: 'U2 · nRF52840 Pro Micro' },
+  U2_SOCKET: { kind: 'femaleHeaders', rect: PM, pinsFrom: 'U2', h: 4.6, label: tr('Tiras hembra de perfil bajo (zócalo)', 'Low-profile female headers (socket)') },
+  U2: { kind: 'promicro', rect: PM, rot: 90, direct: true, socketH: 4.9, label: 'U2 · nRF52840 Pro Micro' },
   U10: { kind: 'boost', variant: 'minibb', title: 'BUCK-BOOST', rect: [101.79, -126.38, 109.29, -116.18], side: 'B', lift: 1.5, label: 'U10 · Mini Buck-Boost' },
   SWAlimentacion1: { kind: 'sjumper', rect: [99.12, -122.2, 100.52, -118.1], side: 'B', label: T.selE28 },
   R1: { kind: 'resistor', rect: [101.05, -94.61, 102.65, -91.06], side: 'B', rot: 90, pinsFrom: '1004', label: tr('Divisor batería (1004)', 'Battery divider (1004)') },

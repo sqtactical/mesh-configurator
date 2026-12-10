@@ -223,15 +223,18 @@ export const MODELS = {
   promicro(g, w, d, p, k, ctx) {
     // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo.
     // p.smd: sin pines, plano contra la placa y soldado por las almenas.
-    const y = p.smd ? 0.12 : !ctx.flags.spacerOff ? SPACER_Y + 2.5 : ctx.cfg.socket ? 8.8 : 1.0, t = 1.0;
-    if (p.smd) for (const q of ctx.pins) cyl(g, 0.55, 1.0, k.tin(), q.x, 0, q.z, 'y', 0.35, 12);
+    // p.direct: placa sin separador; plano si va soldado directo o sobre las hembras (de altura p.socketH).
+    const sock = p.socketH ?? 8.8;
+    const flat = p.smd || (p.direct && !ctx.cfg.socket);
+    const y = flat ? 0.12 : p.direct || ctx.flags.spacerOff ? (ctx.cfg.socket ? sock : 1.0) : SPACER_Y + 2.5, t = 1.0;
+    if (flat) for (const q of ctx.pins) cyl(g, 0.55, 1.0, k.tin(), q.x, 0, q.z, 'y', 0.35, 12);
     if (EXTERNAL.promicro) {
       // modelo detallado: copia con materiales propios (el resaltado y el modo fantasma los modifican)
       const m = EXTERNAL.promicro.clone(true);
       m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); });
       m.position.y = y;
       g.add(m);
-      if (ctx.cfg.socket && !p.smd) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
+      if (ctx.cfg.socket && !flat) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
       return;
     }
     const top = k.tex(labelTex(['nRF52840'], { bg: '#121315', fg: '#2a2b2e', aspect: w / d, size: 0.12 }));
@@ -257,7 +260,7 @@ export const MODELS = {
     [[0.5, -5.5], [1.6, 5.4], [-4.8, 0.6], [9.5, 4.8], [10.5, -3.5], [-0.5, 3.6], [8.2, -5.2]].forEach(([a, b], i) =>
       smd(g, k, a, y + t, b, 1.0, 0.5, i % 2 ? 0x7b5e3d : 0x1c1c1c, i % 3 === 0));
     for (const [a, b] of [[w / 2 - 6.5, -2.5], [w / 2 - 6.5, 0], [w / 2 - 6.5, 2.5]]) cyl(g, 0.8, t + 0.04, k.gold(), a, y - 0.02, b, 'y', 0.8, 16);
-    if (ctx.cfg.socket) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
+    if (ctx.cfg.socket && !flat) for (const q of ctx.pins) box(g, 0.5, 0.7, 0.5, k.gold(), q.x, y + t, q.z);
   },
 
   // Lado LARGO dentro de la PCB, a ras de la cara inferior (que queda plana); separador por encima
@@ -276,13 +279,15 @@ export const MODELS = {
       box(g, x1 - x0 + 2.54, 2.5, 2.5, k.plastic(), (x0 + x1) / 2, SPACER_Y, z);
     }
   },
+  // p.h: altura del plástico (8,5 mm las normales; menos las de perfil bajo)
   femaleHeaders(g, w, d, p, k, ctx) {
+    const h = p.h ?? 8.5;
     for (const z of rows(ctx.pins)) {
       const xs = ctx.pins.filter(q => Math.abs(q.z - z) < 0.1).map(q => q.x);
       const x0 = Math.min(...xs), x1 = Math.max(...xs);
-      box(g, x1 - x0 + 2.54, 8.5, 2.54, k.plastic(), (x0 + x1) / 2, 0.3, z);
+      box(g, x1 - x0 + 2.54, h, 2.54, k.plastic(), (x0 + x1) / 2, 0.3, z);
       for (const x of xs) {
-        box(g, 0.95, 0.02, 0.95, k.M(0x000000), x, 8.8, z);
+        box(g, 0.95, 0.02, 0.95, k.M(0x000000), x, h + 0.3, z);
         box(g, 0.64, 1.0, 0.64, k.gold(), x, 0, z); // hueco visible abajo
       }
     }
@@ -456,6 +461,28 @@ export const MODELS = {
 
   // SOT-23 / SOT-23-5 (supervisor, mosfet)
   sot(g, w, d, p, k) { ic(g, k, 0, 0, 0, 2.9, 1.6, p.n || 6, { h: 1.1, rot: true }); },
+
+  // SOT-23 de 3 patas (MOSFET): el cuerpo se orienta con sus pads (dos a un lado, uno al otro)
+  sot23(g, w, d, p, k, ctx) {
+    const P = ctx.pins;
+    if (P.length !== 3) return MODELS.sot(g, w, d, { n: 4 }, k);
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const pairs = [[0, 1, 2], [0, 2, 1], [1, 2, 0]].sort((a, b) => dist(P[a[0]], P[a[1]]) - dist(P[b[0]], P[b[1]]));
+    const [i, j, s] = pairs[0], a = P[i], b = P[j], one = P[s];
+    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    const cx = (mx + one.x) / 2, cz = (mz + one.z) / 2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.0, 1.3), k.black());
+    m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+    m.position.set(cx, 0.6, cz);
+    g.add(m);
+    for (const q of P) {
+      box(g, 0.5, 0.25, 0.5, k.tin(), q.x, 0, q.z);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, dist(q, { x: cx, z: cz }) - 0.4), k.tin());
+      leg.rotation.y = Math.atan2(cx - q.x, cz - q.z);
+      leg.position.set((q.x + cx) / 2, 0.3, (q.z + cz) / 2);
+      g.add(leg);
+    }
+  },
 
   // condensador cerámico (MLCC)
   mlcc(g, w, d, p, k) {

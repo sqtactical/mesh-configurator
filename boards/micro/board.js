@@ -1,13 +1,13 @@
 // Placa: Albatastic Micro (https://github.com/sqtactical/PCB-Albatastic-micro)
 // Coordenadas en mm del Gerber de KiCad. El E22 ocupa toda la cara de arriba; el Pro Micro va por abajo.
-import { tr, RADIOS, BANDS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
+import { tr, RADIOS, BANDS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows, GPS_Q, GPS_R, gpsRows, gpsSteps } from '../common.js';
 
 export const META = {
   id: 'micro',
   name: 'Albatastic Micro',
   source: { label: 'sqtactical/PCB-Albatastic-micro', url: 'https://github.com/sqtactical/PCB-Albatastic-micro' },
 };
-export const BOOL_KEYS = ['socket', 'tlv', 'reset'];
+export const BOOL_KEYS = ['socket', 'tlv', 'reset', 'gps'];
 export const PHOTOS = {};
 
 const row = (x0, y, n, pitch = 2.54) => Array.from({ length: n }, (_, i) => [+(x0 + i * pitch).toFixed(2), y]);
@@ -26,19 +26,28 @@ const PARTS = {
   SWE22P1: { kind: 'sjumper', rect: [126.85, -113.0, 128.15, -110.0], side: 'B', smdPins: true,
     pins: [[127.5, -110.55], [127.5, -111.5], [127.5, -112.45]], label: T.selE22 },
 };
+// V1.1: GPS por pads con su MOSFET y 10 kΩ, junto al borde de abajo
+const PARTS_V11 = {
+  ...PARTS,
+  Q1: GPS_Q([146.9, -115.2, 150.1, -111.8], { smdPins: true, pins: [[149.45, -114.64], [147.55, -114.64], [148.5, -112.36]] }),
+  R3: GPS_R([142.4, -114.8, 145.6, -113.2]),
+};
 
 export const VERSIONS = {
-  v11: { name: 'V1.1', note: tr('V1.1: añade plano de GND continuo para mejorar RF y ruido. En fase de testeo.', 'V1.1: adds a continuous GND plane to improve RF and noise. Being tested.'),
-    tex: 'boards/micro/assets/v11', parts: PARTS, radios: ['e22p', 'e22'] },
+  v11: { name: 'V1.1', note: tr('V1.1: añade plano de GND continuo para mejorar RF y ruido, y pads de GPS con su MOSFET. En fase de testeo.',
+    'V1.1: adds a continuous GND plane to improve RF and noise, and GPS pads with their MOSFET. Being tested.'),
+    tex: 'boards/micro/assets/v11', parts: PARTS_V11, radios: ['e22p', 'e22'], gps: true },
   v10: { name: tr('V1.0 (estable)', 'V1.0 (stable)'), note: tr('V1.0: estable y testeada con éxito.', 'V1.0: stable and successfully tested.'),
     tex: 'boards/micro/assets/v10', parts: PARTS, radios: ['e22p', 'e22'] },
 };
 
-export const DEFAULTS = { ver: 'v11', radio: 'e22p', band: 'b', div: 'r680k', socket: false, tlv: true, reset: true };
+export const DEFAULTS = { ver: 'v11', radio: 'e22p', band: 'b', div: 'r680k', socket: false, tlv: true, reset: true, gps: false };
+const GPS_PADS = tr('GPS (GND, RX, TX, 3.3V) del borde de abajo', 'GPS (GND, RX, TX, 3.3V) along the bottom edge');
 
 export function normalize(c) {
   const cfg = { ...DEFAULTS, ...c };
   if (!VERSIONS[cfg.ver]) cfg.ver = DEFAULTS.ver;
+  if (!VERSIONS[cfg.ver].gps) cfg.gps = false;
   if (!VERSIONS[cfg.ver].radios.includes(cfg.radio)) cfg.radio = 'e22p';
   if (!BANDS[cfg.band]) cfg.band = 'b';
   if (!DIVIDERS[cfg.div]) cfg.div = 'r680k';
@@ -56,6 +65,7 @@ export function form(cfg) {
       { key: 'socket', label: T.socketOpt },
       { key: 'tlv', label: tr('Supervisor de tensión TLV840', 'TLV840 voltage supervisor') },
       { key: 'reset', label: T.resetStep },
+      ...(V.gps ? [{ key: 'gps', label: tr('GPS (con su MOSFET y 10 kΩ)', 'GPS (with its MOSFET and 10 kΩ)') }] : []),
     ] },
   ];
 }
@@ -78,6 +88,7 @@ export function buildBOM(cfg) {
   if (cfg.tlv) rows.push({ group: G.base, ref: 'TLV', name: tr('Supervisor de tensión TLV840 (SOT-23-5)', 'TLV840 voltage supervisor (SOT-23-5)'), qty: 1, link: null,
     note: tr('Opcional: reinicio limpio si cae la tensión.', 'Optional: clean reset if the voltage drops.') });
   if (cfg.reset) rows.push({ group: G.base, ref: 'SW1', name: T.resetBtn, qty: 1, link: BUY.button, note: T.optional });
+  if (cfg.gps) rows.push(...gpsRows(GPS_PADS));
   rows.push(
     { group: G.radio, ref: 'U1', name: `${r.name} (${BANDS[cfg.band].name})`, qty: 1, link: r.link, note: r.desc },
     { group: G.radio, ref: '—', name: T.ant, qty: 1, link: null, note: T.essential },
@@ -108,6 +119,7 @@ export function buildSteps(cfg) {
   add({ title: tr('Pasivos de la cara de abajo', 'Bottom-side passives'), side: 'B', targets: ['R1', 'R2', ...(cfg.tlv ? ['TLV'] : []), ...(cfg.reset ? ['SW1'] : [])],
     text: tr(`Suelda el divisor (${d.r1} en el pad 1004 y ${d.r2} en el 6803)`, `Solder the divider (${d.r1} on the 1004 pad and ${d.r2} on the 6803 one)`)
       + (cfg.tlv ? tr(', el supervisor TLV840', ', the TLV840 supervisor') : '') + (cfg.reset ? tr(' y el botón de reset', ' and the reset button') : '') + '.' });
+  if (cfg.gps) gpsSteps(GPS_PADS).forEach(add);
   add({ title: T.powerMon, side: 'B',
     text: tr('Batería directa o 5 V regulados: positivo al pad 5V y negativo a GND. Para medir la batería, su positivo va al pad BAT. Si alimentas todo con la batería, suelda el pequeño jumper previsto para ello.',
       'Direct battery or regulated 5 V: positive to the 5V pad and negative to GND. To measure the battery, its positive goes to the BAT pad. If everything runs from the battery, solder the small jumper provided for that.'),
@@ -121,5 +133,6 @@ export function partsUsed(cfg) {
   if (cfg.socket) p.push('U5_SOCKET');
   if (cfg.tlv) p.push('TLV');
   if (cfg.reset) p.push('SW1');
+  if (cfg.gps) p.push('Q1', 'R3');
   return p;
 }
