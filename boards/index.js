@@ -1,4 +1,5 @@
 // Registro de placas. Para añadir una: crea boards/<id>/board.js y añádela aquí.
+// `author` es quien ha diseñado la PCB: sale en su tarjeta de la portada y en la cabecera de la placa.
 // `spec` alimenta la comparativa de la portada y `fit` / `preset` el asistente para elegir.
 //   fit.use:    0-3, encaje con cada uso (fijo, portatil, bolsillo, heltec, lata)
 //   fit.band:   0-3, encaje con cada banda (sub, b24); 0 = no la admite
@@ -13,6 +14,7 @@ export const BOARDS = [
   {
     id: 'scout',
     name: 'Albatastic Scout',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
     desc: tr('Nodo Meshtastic solar con nRF52840 Pro Micro y radios intercambiables.', 'Solar Meshtastic node with an nRF52840 Pro Micro and swappable radios.'),
     thumb: 'boards/scout/assets/v121_top.png',
     load: () => import('./scout/board.js'),
@@ -28,6 +30,7 @@ export const BOARDS = [
   {
     id: 'compact',
     name: 'Albatastic Compact',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
     desc: tr('PCB compacta para E22/E22P y Pro Micro, a batería o solar con su hat.', 'Compact PCB for E22/E22P and Pro Micro, on battery or solar with its hat.'),
     thumb: 'boards/compact/assets/v12_top.png',
     load: () => import('./compact/board.js'),
@@ -48,6 +51,7 @@ export const BOARDS = [
   {
     id: 'micro',
     name: 'Albatastic Micro',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
     desc: tr('La más pequeña de la familia: E22/E22P y Pro Micro para nodos de bolsillo.', 'The smallest of the family: E22/E22P and Pro Micro for pocket nodes.'),
     thumb: 'boards/micro/assets/v10_top.png',
     load: () => import('./micro/board.js'),
@@ -63,6 +67,7 @@ export const BOARDS = [
   {
     id: 'schoka',
     name: 'Scho Ka Mesh',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
     desc: tr('PCB circular para latas de Scho-Ka-Kola, con GPS, BME280 y radios intercambiables.', 'Round PCB for Scho-Ka-Kola tins, with GPS, BME280 and swappable radios.'),
     thumb: 'boards/schoka/assets/v10_top.png',
     load: () => import('./schoka/board.js'),
@@ -82,6 +87,7 @@ export const BOARDS = [
   {
     id: 'faketec24',
     name: 'FakeTec 2.4G',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
     desc: tr('FakeTec con E28 a 2.4 GHz en formato Heltec.', 'FakeTec with a 2.4 GHz E28 in the Heltec form factor.'),
     thumb: 'boards/faketec24/assets/v21_top.png',
     load: () => import('./faketec24/board.js'),
@@ -97,6 +103,7 @@ export const BOARDS = [
   {
     id: 'albapipe',
     name: 'AlbaPipe',
+    author: { name: 'miguelleonmanzano', url: 'https://github.com/miguelleonmanzano' },
     desc: tr('Nodo solar alargado para tubo PVC Ø50: E22/E22P, GPS con boost propio, watchdog y 1S3P de 18650.', 'Long solar node for a Ø50 PVC tube: E22/E22P, GPS with its own boost, watchdog and a 1S3P 18650 pack.'),
     thumb: 'boards/albapipe/assets/v22_top.png',
     load: () => import('./albapipe/board.js'),

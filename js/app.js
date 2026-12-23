@@ -18,6 +18,7 @@ let cfg = D.normalize(params);
 // cabecera y pie según la placa
 document.title = `${D.META.name} · Mesh Configurator`;
 $('#board-name').textContent = D.META.name;
+$('#board-author').innerHTML = `${tr('Autor', 'Author')}: <a href="${BOARD.author.url}" target="_blank" rel="noopener">${BOARD.author.name}</a>`;
 $('#source').innerHTML = `PCB: <a href="${D.META.source.url}" target="_blank" rel="noopener">${D.META.source.label}</a>.`;
 const pick = $('#board-pick');
 for (const b of BOARDS) pick.add(new Option(b.name, b.id, false, b.id === BOARD.id));

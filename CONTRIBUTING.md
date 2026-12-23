@@ -111,6 +111,7 @@ Si no te ves con el inglés, escribe sólo el español (`tr('Suelda R1 y R2.')`)
 
 Copia el objeto de [`boards/_template/registro.js`](boards/_template/registro.js) al final de la lista `BOARDS` y rellénalo:
 
+- **`author`:** quién ha diseñado la PCB, con su enlace. Sale en la portada y en la cabecera de la placa.
 - **`thumb`:** la miniatura de la portada (normalmente `<idVersion>_top.png`).
 - **`spec`:** sus datos en la tabla comparativa.
 - **`fit`:** cómo puntúa en el asistente «Ayúdame a elegir» (uso, banda, extras y dificultad).

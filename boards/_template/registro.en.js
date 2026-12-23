@@ -7,6 +7,7 @@ import { tr } from '../../js/i18n.js';
 export const ENTRY = {
   id: 'myboard', // TODO: same as META.id and the folder name boards/<id>
   name: 'My Board', // TODO
+  author: { name: 'user', url: 'https://github.com/user' }, // TODO: who designed the PCB
   desc: tr('Una frase sobre para qué sirve la placa.', 'One sentence about what the board is for.'), // TODO: shown on its home-page card
   thumb: 'boards/myboard/assets/v10_top.png', // home-page thumbnail
   load: () => import('./myboard/board.js'),

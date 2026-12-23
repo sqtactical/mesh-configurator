@@ -82,6 +82,7 @@ for (const b of BOARDS) {
   if (ids.has(b.id)) e(m(`id repetido: ${b.id}`, `duplicate id: ${b.id}`)); ids.add(b.id);
   if (!/^[a-z0-9]+$/.test(b.id || '')) e(m('id: sólo minúsculas y números', 'id: lowercase letters and digits only'));
   for (const k of ['name', 'desc', 'thumb']) if (!b[k]) e(m(`falta "${k}" en boards/index.js`, `"${k}" is missing in boards/index.js`));
+  if (!b.author?.name || !/^https:\/\//.test(b.author?.url || '')) e(m('author: { name, url } con el autor de la PCB y su enlace (https)', 'author: { name, url } with the PCB\'s author and their link (https)'));
   if (b.thumb && !exists(b.thumb)) e(m(`no existe la miniatura ${b.thumb}`, `thumbnail ${b.thumb} does not exist`));
   if (typeof b.load !== 'function') { e(m('falta load: () => import(...)', 'load: () => import(...) is missing')); continue; }
   if (!b.spec) e(m('falta "spec" (comparativa)', '"spec" is missing (comparison)'));

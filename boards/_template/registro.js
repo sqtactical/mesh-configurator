@@ -7,6 +7,7 @@ import { tr } from '../../js/i18n.js';
 export const ENTRY = {
   id: 'miplaca', // TODO: igual que META.id y que el nombre de la carpeta boards/<id>
   name: 'Mi Placa', // TODO
+  author: { name: 'usuario', url: 'https://github.com/usuario' }, // TODO: quién ha diseñado la PCB
   desc: tr('Una frase sobre para qué sirve la placa.', 'One sentence about what the board is for.'), // TODO: sale en su tarjeta de la portada
   thumb: 'boards/miplaca/assets/v10_top.png', // miniatura de la portada
   load: () => import('./miplaca/board.js'),

@@ -16,7 +16,7 @@
 
    It creates `boards/<board>/assets/<versionId>_top.png`, `_bottom.png` and `_pins.json` (with the board's real outline).
 3. **Write `boards/<board>/board.js`** (you can start from `scout/board.js` or `compact/board.js`; shared code is in `boards/common.js`).
-4. **Register it** in `boards/index.js`, with `thumb` (thumbnail), `spec` (comparison rows), `fit` and `preset` (the "help me choose" wizard). Each field is explained there.
+4. **Register it** in `boards/index.js`, with `author` (PCB author), `thumb` (thumbnail), `spec` (comparison rows), `fit` and `preset` (the "help me choose" wizard). Each field is explained there.
 
 ## What `board.js` must export
 

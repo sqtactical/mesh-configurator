@@ -111,6 +111,7 @@ If you don't speak Spanish, write the same English text in both (`tr('Solder R1 
 
 Copy the object from [`boards/_template/registro.en.js`](boards/_template/registro.en.js) to the end of the `BOARDS` list and fill it in:
 
+- **`author`:** who designed the PCB, with their link. Shown on the home page and in the board's header.
 - **`thumb`:** the home-page thumbnail (usually `<versionId>_top.png`).
 - **`spec`:** its data in the comparison table.
 - **`fit`:** how it scores in the "Help me choose" wizard (use, band, extras and difficulty).

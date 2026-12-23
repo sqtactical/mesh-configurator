@@ -65,6 +65,7 @@ function cards() {
       <div class="thumb"><img src="${b.thumb}" alt="" loading="lazy"></div>
       <div class="bbody">
         <h3>${esc(b.name)}</h3>
+        <div class="by">${tr('por', 'by')} ${esc(b.author.name)}</div>
         <p>${esc(b.desc)}</p>
         <div class="chips"><span>${esc(b.spec.size)}</span><span>${esc(b.spec.status)}</span>${b.spec.b24 ? '<span>2.4 GHz</span>' : ''}${b.spec.solar ? '<span>Solar</span>' : ''}</div>
         <span class="go">${tr('Configurar →', 'Configure →')}</span>
@@ -77,6 +78,7 @@ function compare() {
     <thead><tr><th></th>${BOARDS.map(b => `<th><a href="${link(b)}">${esc(b.name)}</a></th>`).join('')}</tr></thead>
     <tbody>
       <tr class="thumbs"><td></td>${BOARDS.map(b => `<td><img src="${b.thumb}" alt=""></td>`).join('')}</tr>
+      <tr><th>${tr('Autor', 'Author')}</th>${BOARDS.map(b => `<td><a href="${b.author.url}" target="_blank" rel="noopener">${esc(b.author.name)}</a></td>`).join('')}</tr>
       ${COMPARE.map(([k, l]) => `<tr><th>${l}</th>${BOARDS.map(b => `<td>${cell(b.spec[k])}</td>`).join('')}</tr>`).join('')}
       <tr><td></td>${BOARDS.map(b => `<td><a class="btn" href="${link(b)}">${tr('Configurar →', 'Configure →')}</a></td>`).join('')}</tr>
     </tbody></table></div>`;
