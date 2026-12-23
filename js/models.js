@@ -314,10 +314,7 @@ export const MODELS = {
   mppt(g, w, d, p, k, ctx) {
     const lift = p.lift ?? 1.6, t = 1.6, y = lift + t;
     for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, lift + t + 0.5); cyl(g, 1.0, 0.7, k.tin(), q.x, y, q.z, 'y', 0.35, 14); }
-    if (p.variant === 'cn3791') {
-      const zs = ctx.pins.map(q => q.z), xs = ctx.pins.map(q => q.x);
-      box(g, Math.max(...xs) - Math.min(...xs) + 2.54, lift, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zs[0]);
-    }
+    if (p.variant === 'cn3791') return cn3791(g, k, lift, t, ctx.pins);
     const top = k.tex(labelTex([p.title || 'MPPT', 'IN+  IN−      OUT+  OUT−'], { bg: '#1f4fa6', fg: '#e8eef8', aspect: w / d, size: 0.1 }));
     rbox(g, w, t, d, 0.5, k.pcb(0x1f4fa6), 0, lift, 0);
     lbox(g, w * 0.98, 0.01, d * 0.98, k.pcb(0x1f4fa6), top, 0, y, 0);
@@ -490,6 +487,107 @@ export const MODELS = {
     for (const s of [-1, 1]) box(g, w * 0.16, 0.82, d * 0.82, k.tin(), s * (w / 2 - w * 0.1));
   },
 
+  // electrolítico pasante de pie (Ø p.dia × p.h): el primer pin es el + y la banda clara marca el −
+  ecapRadial(g, w, d, p, k, ctx) {
+    const [a, b] = ctx.pins, r = (p.dia || Math.min(w, d)) / 2, h = p.h || 16;
+    const cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, n = Math.hypot(b.x - a.x, b.z - a.z);
+    const ux = (b.x - a.x) / n, uz = (b.z - a.z) / n; // del + al −
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.6, 0.6);
+    cyl(g, r, h - 0.3, k.M(0x16302c, { roughness: 0.4 }), cx, 0.5, cz);
+    cyl(g, r * 0.88, 0.32, k.metal(), cx, 0.5 + h - 0.3, cz);
+    const band = add(g, new THREE.CylinderGeometry(r + 0.04, r + 0.04, h - 0.6, 12, 1, true, -0.45, 0.9), k.M(0xd9c877, { roughness: 0.5 }), cx, 0.5 + (h - 0.3) / 2, cz);
+    band.rotation.y = Math.atan2(ux, uz);
+    for (let i = 0; i < 3; i++) { // signos −
+      const m = box(g, 0.12, 0.5, 1.6, k.black(), cx + ux * (r + 0.05), 3 + i * 4.5, cz + uz * (r + 0.05));
+      m.rotation.y = -Math.atan2(uz, ux);
+    }
+  },
+
+  // condensador de gota pasante (tántalo o cerámico); con p.polar, el primer pin es el + y lleva la banda
+  bead(g, w, d, p, k, ctx) {
+    const [a, b] = ctx.pins, e = new THREE.Group();
+    e.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
+    e.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); // +z local: del primer pin al segundo
+    g.add(e);
+    const L = Math.hypot(b.x - a.x, b.z - a.z), cy = 3.9, body = k.M(0xd98a1e, { roughness: 0.45 });
+    for (const s of [-1, 1]) {
+      cyl(e, 0.25, 4.6, k.tin(), 0, 0.3, s * L / 2);
+      cyl(e, 0.3, 0.75, k.tin(), 0, -2.35, s * L / 2, 'y', 1.05, 14);
+      box(e, 0.5, 0.5, L / 2 - 1.2, k.tin(), 0, 2.3, s * (L / 4 + 0.6));
+    }
+    const m = add(e, new THREE.SphereGeometry(1, 28, 18), body, 0, cy, 0); m.scale.set(1.5, 2.3, 2.3);
+    if (p.polar) { // + a los dos lados del cuerpo, hacia el primer pin
+      for (const s of [-1, 1]) { box(e, 0.12, 0.3, 1.1, k.black(), s * 1.42, cy - 0.15, -0.9); box(e, 0.12, 1.1, 0.3, k.black(), s * 1.42, cy - 0.55, -0.9); }
+      const t = add(e, new THREE.SphereGeometry(1.012, 28, 18, 0, Math.PI * 2, 0, 0.45), k.M(0x5a2f0a), 0, cy, 0); t.scale.set(1.5, 2.3, 2.3); t.rotation.x = -0.9;
+    }
+  },
+
+  // circuito integrado DIP en su zócalo: la muesca queda hacia −z (arriba en la placa)
+  dip(g, w, d, p, k, ctx) {
+    const xs = ctx.pins.map(q => q.x), zs = ctx.pins.map(q => q.z);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), cx = (x0 + x1) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    const L = Math.max(...zs) - Math.min(...zs) + 2.4;
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.4, 0.6);
+    rbox(g, x1 - x0 + 2.4, 4.2, L + 0.4, 0.3, k.plastic(), cx, 0.2, cz);
+    const top = k.tex(labelTex([p.title || 'DIP-8'], { bg: '#18191b', fg: '#a9acb0', aspect: 1.5, size: 0.24, rot: -Math.PI / 2 }));
+    box(g, 6.3, 3.3, L, k.black(), cx, 4.7, cz);
+    lbox(g, 4.4, 0.02, L * 0.7, k.black(), top, cx, 8, cz + 0.6);
+    cyl(g, 0.9, 0.04, k.M(0x4a4c50), cx, 7.99, cz - L / 2 + 0.95, 'y', 0.9, 20);
+    for (const q of ctx.pins) {
+      const s = Math.sign(q.x - cx);
+      box(g, 1.0, 0.25, 1.3, k.tin(), q.x - s * 0.35, 6.2, q.z);
+      box(g, 0.25, 2.2, 1.3, k.tin(), q.x + s * 0.05, 4.2, q.z);
+    }
+  },
+
+  // conector SMA hembra acodado pasante (KH-SMA): 5 patas y rosca hacia −z (el borde de la placa)
+  sma(g, w, d, p, k, ctx) {
+    const gold = k.gold(), y = 3.6, s = 6.4;
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.4, 0.4);
+    rbox(g, s, 7.0, s, 0.3, gold, 0, 0.3, 0);
+    const L = p.len || 13, z0 = -s / 2;
+    cyl(g, 4.0, 1.6, gold, 0, y, z0 - 0.8, 'z', 4.0, 6);              // hexágono
+    cyl(g, 2.85, L, gold, 0, y, z0 - L / 2, 'z');                     // caña
+    for (let z = 2.2; z < L - 0.4; z += 0.72) cyl(g, 3.17, 0.38, gold, 0, y, z0 - z, 'z', 3.17, 24); // rosca
+    cyl(g, 2.1, 0.05, k.M(0xf3f3ee), 0, y, z0 - L - 0.02, 'z');       // teflón
+    cyl(g, 0.6, 0.1, k.M(0x2a2417), 0, y, z0 - L - 0.05, 'z', 0.6, 16); // contacto hembra
+  },
+
+  // bornera de tornillo azul: un polo por pin, entrada de cables hacia +z
+  terminal(g, w, d, p, k, ctx) {
+    const blue = k.M(0x1f5fd0, { roughness: 0.5 }), h = 9;
+    rbox(g, w, h, d, 0.3, blue, 0, 0, 0);
+    for (const q of ctx.pins) {
+      box(g, 1.2, 0.5, 1.2, k.tin(), q.x, -0.1, q.z);
+      cyl(g, 1.9, 0.05, k.M(0x12336f), q.x, h, q.z);
+      cyl(g, 1.6, 0.12, k.metal(), q.x, h, q.z);
+      box(g, 2.8, 0.04, 0.45, k.M(0x33363a), q.x, h + 0.11, q.z);
+      box(g, 3.2, 3.4, 0.05, k.M(0x0c1f45), q.x, 1.2, d / 2);
+    }
+  },
+
+  // módulo INA219 sobre su tira de 6 pines, con el shunt R100 y el hueco de la bornera Vin±
+  ina219(g, w, d, p, k, ctx) {
+    const y = 2.5, xs = ctx.pins.map(q => q.x), zh = ctx.pins[0].z, s = -Math.sign(zh); // s: lado opuesto a los pines
+    const pcb = k.pcb(0x0f5aa8), at = y + 1.6;
+    box(g, Math.max(...xs) - Math.min(...xs) + 2.54, y, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
+    rbox(g, w, 1.6, d, 0.5, pcb, 0, y, 0);
+    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, at + 0.6); cyl(g, 0.85, 0.6, k.tin(), q.x, at, q.z, 'y', 0.25, 14); }
+    const tx = k.tex(labelTex(['INA219'], { bg: '#0f5aa8', fg: '#eaf2fb', aspect: 3, size: 0.6 }));
+    const flip = m => { if (s > 0) m.rotation.y = Math.PI; }; // el texto se lee con los pines abajo
+    flip(lbox(g, 7, 0.01, 2.4, pcb, tx, -7.5, at, s * 3));
+    const r100 = k.tex(labelTex(['R100'], { bg: '#121314', fg: '#e8e8e8', aspect: 2, size: 0.45 }));
+    flip(lbox(g, 4.4, 0.6, 3.0, k.black(), r100, 0, at, s * 2.4));
+    for (const t of [-1, 1]) box(g, 0.9, 0.62, 3.0, k.tin(), t * 2.7, at, s * 2.4);
+    ic(g, k, 0, at, -s * 3.2, 4.9, 3.9, 8);
+    for (const x of [-9, -7, -5, 5, 7]) smd(g, k, x, at, -s * 2.6, 1.6, 0.8, 0x7b5e3d, true);
+    for (const x of [-1.75, 1.75]) cyl(g, 1.0, 0.06, k.tin(), x, at, s * 7.4);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      cyl(g, 1.8, 0.02, k.tin(), a * (w / 2 - 2.4), at, b * (d / 2 - 2.4));
+      cyl(g, 1.4, 0.04, k.M(0x0a1420), a * (w / 2 - 2.4), at, b * (d / 2 - 2.4));
+    }
+  },
+
   // electrolítico SMD (lata sobre base de plástico); p.plus = ±1 en z
   ecapSmd(g, w, d, p, k) {
     const s = Math.min(w, d);
@@ -539,8 +637,9 @@ export const MODELS = {
     }
   },
 
-  // módulo GPS (ATGM336H) sobre tira de pines, con antena cerámica
+  // módulo GPS sobre tira de pines: ATGM336H, o GY-NEO6MV2 con p.variant 'neo6m'
   gps(g, w, d, p, k, ctx) {
+    if (p.variant === 'neo6m') return gyNeo6m(g, w, d, k, ctx);
     const y = 2.5;
     const xs = ctx.pins.map(q => q.x), zh = ctx.pins[0]?.z ?? 0;
     box(g, Math.max(...xs) - Math.min(...xs) + 2.54, 2.5, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
@@ -575,6 +674,69 @@ export const MODELS = {
     for (const [c, dz] of [[0xc42020, -2], [0x111111, 2]]) box(g, 18, 0.9, 0.9, k.M(c, { roughness: 0.5 }), -w / 2 - 7, 0.6 + t + 0.2, dz);
   },
 };
+
+// GY-NEO6MV2: PCB azul, u-blox NEO-6M y antena cerámica de 25 × 25 mm montada encima con su PCB verde
+function gyNeo6m(g, w, d, k, ctx) {
+  const y = 2.5, t = 1.2, at = y + t, xs = ctx.pins.map(q => q.x), zh = ctx.pins[0].z, s = Math.sign(zh) || -1;
+  const xc = (Math.max(...xs) + Math.min(...xs)) / 2, blue = k.pcb(0x14264f);
+  box(g, Math.max(...xs) - Math.min(...xs) + 2.54, y, 2.5, k.plastic(), xc, 0, zh);
+  for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, at + 0.6); cyl(g, 0.85, 0.6, k.tin(), q.x, at, q.z, 'y', 0.25, 14); }
+  rbox(g, w, t, d, 0.4, blue, 0, y, 0);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) cyl(g, 1.5, 0.03, k.M(0xd9dde2), a * (w / 2 - 2.1), at, b * (d / 2 - 2.1));
+  // NEO-6M (12,2 × 16 mm) bajo la antena, batería de respaldo y conector IPEX
+  const shield = k.texMetal(labelTex(['u-blox', 'NEO-6M'], { bg: '#c9ccd1', fg: '#43474d', aspect: 12 / 16, size: 0.14 }));
+  rbox(g, 12.2, 2.4, 16, 0.3, k.metal(), 0, at, 0);
+  lbox(g, 11.4, 0.02, 15.2, k.metal(), shield, 0, at + 2.4, 0);
+  // antena
+  const ay = at + 3.0, az = -s * 1.0;
+  rbox(g, 28.5, 0.8, 28.5, 0.4, k.pcb(0x1c5a34), 0, ay, az);
+  rbox(g, 25, 4, 25, 1.0, k.M(0xd9a070, { roughness: 0.75 }), 0, ay + 0.8, az);
+  box(g, 20.5, 0.05, 20.5, k.M(0xc9b07a, { metalness: 0.7, roughness: 0.45 }), 0, ay + 4.8, az);
+  cyl(g, 1.1, 0.35, k.tin(), 0.6, ay + 4.85, az + 0.6, 'y', 0.7, 20);
+  const name = k.tex(labelTex(['GY-NEO6MV2'], { bg: '#14264f', fg: '#eef2fa', aspect: 6, size: 0.7 }));
+  lbox(g, 12, 0.01, 1.7, blue, name, 0, at, -s * (d / 2 - 1.2));
+}
+
+// Módulo CN3791 de 19 × 44 mm con 2 JST-PH por extremo. Se coloca por su tira de 4 pines (VIN GND GND BAT),
+// que va pegada a un borde largo; el módulo se extiende desde los pines hacia el centro de la pieza.
+function cn3791(parent, k, lift, t, pins) {
+  const w = 19.14, d = 44.16, px = -8.29, pz = -4.23; // centro de la tira respecto al centro del módulo
+  const mx = pins.reduce((a, q) => a + q.x, 0) / pins.length, mz = pins.reduce((a, q) => a + q.z, 0) / pins.length;
+  const a = pins[0], b = pins[pins.length - 1];
+  const rot = Math.abs(b.x - a.x) > Math.abs(b.z - a.z) ? (mz > 0 ? Math.PI / 2 : -Math.PI / 2) : (mx < 0 ? 0 : Math.PI);
+  const g = new THREE.Group(), c = Math.cos(rot), s = Math.sin(rot);
+  g.rotation.y = rot;
+  g.position.set(mx - (px * c + pz * s), 0, mz - (-px * s + pz * c));
+  parent.add(g);
+  box(g, 2.5, lift, 10.16, k.plastic(), px, 0, pz);
+  const y = lift + t, navy = k.pcb(0x142846), cream = k.M(0xeee6cc, { roughness: 0.6 });
+  rbox(g, w, t, d, 0.4, navy, 0, lift, 0);
+  for (const e of [-1, 1]) for (const x of [-4.4, 4.7]) {
+    const z = e * (d / 2 - 3.7);
+    rbox(g, 7.6, 5.2, 6.6, 0.3, cream, x, y, z);
+    for (const a of [-1, 1]) {
+      box(g, 0.4, 0.05, 3.2, k.M(0x3a372e), x + a * 2.1, y + 5.2, z);
+      box(g, 0.5, 0.4, 2.4, k.tin(), x + a, y, z - e * 4.2);
+    }
+  }
+  const txt = (s, x, z, L) => lbox(g, L, 0.01, 1.7, navy, k.tex(labelTex([s], { bg: '#142846', fg: '#e8eef8', aspect: L / 1.7, size: 0.75 })), x, y, z);
+  txt('SOLAR IN', -4.2, -11.6, 7.5); txt('BAT', 0.2, 12.6, 3.6);
+  ['VIN', 'GND', 'GND', 'BAT'].forEach((s, i) => txt(s, -5.4, -d / 2 + 14.05 + i * 2.54, 2.6));
+  // condensador 47 µF 50 V
+  box(g, 6.6, 0.8, 6.6, k.plastic(), 4.2, y, -9);
+  cyl(g, 3.15, 5.4, k.metal(), 4.2, y + 0.8, -9);
+  lbox(g, 3.4, 0.02, 3.8, k.metal(), k.tex(labelTex(['47', '50V'], { bg: '#d0d4d9', fg: '#222428', aspect: 0.9, size: 0.3 })), 4.8, y + 6.2, -9);
+  ic(g, k, 3.2, y, -1.0, 4.9, 3.9, 10);                                  // CN3791
+  for (let i = 0; i < 4; i++) smd(g, k, -2.2, y, -7.6 + i * 2.3, 1.8, 1.0, i === 2 ? 0x2a2c30 : 0x5a4a35);
+  ic(g, k, 7.6, y, 1.2, 1.3, 2.9, 4, { h: 1 });
+  // inductor 100, shunt R050, diodo y tántalo
+  rbox(g, 6.2, 3.0, 6.2, 0.5, k.M(0x8d8a84, { roughness: 0.6 }), 2.9, y, 8.1);
+  lbox(g, 4.6, 0.02, 4.6, k.metal(), k.tex(labelTex(['100'], { bg: '#8d8a84', fg: '#2c2b29', aspect: 1, size: 0.34 })), 2.9, y + 3.0, 8.1);
+  box(g, 3.2, 0.6, 5.2, k.black(), -2.4, y, 7.5);
+  for (const e of [-1, 1]) box(g, 3.2, 0.62, 1.3, k.tin(), -2.4, y, 7.5 + e * 3.2);
+  box(g, 2.3, 2.0, 4.2, k.black(), 7.6, y, 7.9); box(g, 2.32, 2.02, 0.6, k.M(0xd8d8d8), 7.6, y, 6.4);
+  rbox(g, 3.4, 1.9, 2.8, 0.12, k.M(0xd9a520, { roughness: 0.55 }), -7.2, y, 8.4);
+}
 
 // texturas de los hats (se cargan una vez)
 const hatTexCache = new Map();

@@ -20,6 +20,7 @@ The configuration lives in the URL (`?board=scout&ver=v13&radio=…`), so it can
 | Albatastic Micro | V1.0, V1.1 | [sqtactical/PCB-Albatastic-micro](https://github.com/sqtactical/PCB-Albatastic-micro) |
 | Scho Ka Mesh | V1.0 | [sqtactical/Scho-Ka-Mesh](https://github.com/sqtactical/Scho-Ka-Mesh) |
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
+| AlbaPipe | V2.2 | [miguelleonmanzano/Albapipe-Meshtastic-Node](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 
 Want to add your board? See [CONTRIBUTING.en.md](CONTRIBUTING.en.md): you can suggest it in an issue or add it yourself with a pull request based on [the template](boards/_template/board.en.js). Issues and pull requests in English are welcome too.
 

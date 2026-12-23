@@ -94,6 +94,22 @@ export const BOARDS = [
     fit: { use: { fijo: 0, portatil: 3, bolsillo: 2, heltec: 3, lata: 0 }, band: { sub: 0, b24: 3 }, extra: { screen: true }, level: 2 },
     preset: a => (a.extras.includes('screen') ? { oled: 1 } : {}),
   },
+  {
+    id: 'albapipe',
+    name: 'AlbaPipe',
+    desc: tr('Nodo solar alargado para tubo PVC Ø50: E22/E22P, GPS con boost propio, watchdog y 1S3P de 18650.', 'Long solar node for a Ø50 PVC tube: E22/E22P, GPS with its own boost, watchdog and a 1S3P 18650 pack.'),
+    thumb: 'boards/albapipe/assets/v22_top.png',
+    load: () => import('./albapipe/board.js'),
+    spec: {
+      size: '40 × 303 mm', shape: tr('Alargada (tubo PVC Ø50)', 'Elongated (Ø50 PVC tube)'), radios: 'E22P, E22 (868 MHz)',
+      b24: false, power: tr('Hasta 3 × 18650 (1S3P) con BMS 1S', 'Up to 3 × 18650 (1S3P) with 1S BMS'), solar: tr('Integrado (CN3791 MPPT)', 'Built in (CN3791 MPPT)'),
+      gps: tr('GY-NEO6MV2 opcional, con boost propio', 'Optional GY-NEO6MV2, with its own boost'), sensor: tr('BME280 e INA219 opcionales', 'Optional BME280 and INA219'), screen: false,
+      pm: tr('Con pines o zócalo, arriba', 'On headers or socket, top side'), level: tr('Alta', 'High'), status: tr('V2 testada', 'V2 tested'),
+      ideal: tr('Nodo fijo solar autónomo en tubo estanco', 'Autonomous solar fixed node in a sealed tube'),
+    },
+    fit: { use: { fijo: 3, portatil: 0, bolsillo: 0, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { gps: true, bme: true, power: true }, level: 3, tested: true },
+    preset: a => ({ ...(a.extras.includes('gps') ? { gps: 1 } : {}), ...(a.extras.includes('bme') ? { bme: 1 } : {}) }),
+  },
 ];
 
 // Filas de la comparativa: [clave de spec, etiqueta]

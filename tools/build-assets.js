@@ -82,7 +82,9 @@ ${nest(sm, o, COLORS.pad)}
 ${drills.map(dl => nest(dl, o, COLORS.drill)).join('\n')}
 ${nest(ss, o, COLORS.silk)}
 </g></svg>`;
-    const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1400 }, background: 'rgba(0,0,0,0)' }).render().asPng();
+    // 1400 px de ancho; en placas muy largas se limita el alto a 6144 px (memoria de la GPU en móviles)
+    const fitTo = 1400 * o[3] / o[2] > 6144 ? { mode: 'height', value: 6144 } : { mode: 'width', value: 1400 };
+    const png = new Resvg(svg, { fitTo, background: 'rgba(0,0,0,0)' }).render().asPng();
     fs.writeFileSync(path.join(OUT, `${id}_${side}.png`), png);
   }
 

@@ -221,7 +221,10 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 
 function overview(side = 'T') {
   const s = side === 'B' ? -1 : 1;
-  flyTo(new THREE.Vector3(-70, 130 * s, 120), new THREE.Vector3(0, 0, 0));
+  const v = new THREE.Vector3(-70, 130 * s, 120);
+  // las placas largas necesitan alejarse más para caber enteras
+  const fit = Math.hypot(B.w, B.h) / 2 / Math.sin(camera.fov * Math.PI / 360);
+  flyTo(v.setLength(Math.max(v.length(), Math.min(fit, controls.maxDistance))), new THREE.Vector3(0, 0, 0));
 }
 function focusRefs(refs, side = 'T') {
   const V = D.VERSIONS[cfg.ver];

@@ -20,6 +20,7 @@ La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede
 | Albatastic Micro | V1.0, V1.1 | [sqtactical/PCB-Albatastic-micro](https://github.com/sqtactical/PCB-Albatastic-micro) |
 | Scho Ka Mesh | V1.0 | [sqtactical/Scho-Ka-Mesh](https://github.com/sqtactical/Scho-Ka-Mesh) |
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
+| AlbaPipe | V2.2 | [miguelleonmanzano/Albapipe-Meshtastic-Node](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 
 ¿Quieres añadir tu placa? Mira [CONTRIBUTING.md](CONTRIBUTING.md): puedes proponerla con un issue o añadirla tú con un pull request partiendo de [la plantilla](boards/_template/board.js).
 

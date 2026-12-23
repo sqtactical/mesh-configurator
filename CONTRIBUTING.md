@@ -72,8 +72,8 @@ Cada pieza es `{ kind, rect: [x0, y0, x1, y1], label, … }`, en mm y en el sist
   - Busca la referencia en `<idVersion>_pins.json` (EasyEDA) y usa el mínimo y el máximo de sus pines, más medio pad.
   - O tómala del Pick & Place.
 - **`kind`:** el modelo 3D. Están en [`js/models.js`](js/models.js), entre otros:
-  - Electrónica: `promicro`, `radio`, `resistor`, `cap`, `button`, `switch`, `sot`, `mlcc`.
-  - Módulos: `boost`, `mppt`, `bme`, `gps`, `oled`.
+  - Electrónica: `promicro`, `radio`, `resistor`, `cap`, `button`, `switch`, `sot`, `mlcc`, `bead`, `ecapRadial`, `dip`, `sma`, `terminal`.
+  - Módulos: `boost`, `mppt`, `bme`, `gps`, `oled`, `ina219`.
   - Montaje: `sjumper` (puente de soldadura), `maleHeaders`, `femaleHeaders`, `spacer`.
   - Alimentación: `lipo`, `holder`.
   - Si necesitas uno nuevo, añádelo allí.

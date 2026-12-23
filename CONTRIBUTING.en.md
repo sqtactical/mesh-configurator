@@ -72,8 +72,8 @@ Each part is `{ kind, rect: [x0, y0, x1, y1], label, … }`, in mm and in your G
   - Look up the reference in `<versionId>_pins.json` (EasyEDA) and use the minimum and maximum of its pins, plus half a pad.
   - Or take it from the Pick & Place file.
 - **`kind`:** the 3D model. They live in [`js/models.js`](js/models.js), among others:
-  - Electronics: `promicro`, `radio`, `resistor`, `cap`, `button`, `switch`, `sot`, `mlcc`.
-  - Modules: `boost`, `mppt`, `bme`, `gps`, `oled`.
+  - Electronics: `promicro`, `radio`, `resistor`, `cap`, `button`, `switch`, `sot`, `mlcc`, `bead`, `ecapRadial`, `dip`, `sma`, `terminal`.
+  - Modules: `boost`, `mppt`, `bme`, `gps`, `oled`, `ina219`.
   - Assembly: `sjumper` (solder jumper), `maleHeaders`, `femaleHeaders`, `spacer`.
   - Power: `lipo`, `holder`.
   - If you need a new one, add it there.
