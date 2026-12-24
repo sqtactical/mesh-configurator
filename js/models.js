@@ -183,6 +183,14 @@ export const MODELS = {
     for (const s of [-1, 1]) box(g, w * 0.17, 0.57, d * 0.82, k.tin(), s * (w / 2 - w * 0.1));
   },
 
+  // diodo SOD-123: la banda (cátodo) va en el lado del primer pin
+  diode(g, w, d, p, k, ctx) {
+    const s = ctx.pins[0]?.x > 0 ? 1 : -1;
+    rbox(g, 2.7, 1.1, 1.6, 0.1, k.black());
+    box(g, 0.45, 1.12, 1.62, k.M(0xe4e6e8), s * 0.85);
+    for (const t of [-1, 1]) box(g, 0.7, 0.3, 0.7, k.tin(), t * 1.6);
+  },
+
   // condensador de tántalo caja B (3528): cuerpo amarillo, banda en el lado + (pad de 5 V o p.plus = ±1)
   cap(g, w, d, p, k, ctx) {
     const plus = ctx.pins.find(q => q.net === '5V');
@@ -267,8 +275,8 @@ export const MODELS = {
   // de la placa y lado corto arriba, donde se apoya el Pro Micro. Se suelda por la cara de arriba.
   maleHeaders(g, w, d, p, k, ctx) {
     const pm = !ctx.cfg.socket && ctx.flags.trimmed ? 2.6 : ctx.cfg.socket && ctx.flags.spacerOff ? 8.3 : HDR_TOP;
-    // flags.pinsThrough: las puntas largas asoman por la cara de abajo (soldadura por debajo)
-    const thr = ctx.flags.pinsThrough ? 2.2 : 0;
+    // flags.pinsThrough: las puntas largas asoman por la cara de abajo (soldadura por debajo); flags.pinsTrimmed: ya cortadas
+    const thr = !ctx.flags.pinsThrough ? 0 : ctx.flags.pinsTrimmed ? 0.4 : 2.2;
     for (const q of ctx.pins) {
       box(g, 0.64, pm + 1.6 + thr, 0.64, k.gold(), q.x, -1.6 - thr, q.z);
       if (ctx.flags.pinsSoldered) cyl(g, 0.95, 0.7, k.tin(), q.x, 0, q.z, 'y', 0.3, 14);
@@ -305,7 +313,7 @@ export const MODELS = {
     // el cuerpo se dibuja en coordenadas del módulo y se gira alrededor de la tira
     const pivot = new THREE.Group(); pivot.position.set(xh, 0, zc); if (p.turn) pivot.rotation.y = Math.PI; g0.add(pivot);
     const g = new THREE.Group(); g.position.set(-xh, 0, -zc); pivot.add(g);
-    const top = k.tex(labelTex(['GY-BME280', 'VIN  GND  SCL  SDA'], { bg: '#5b2a8c', fg: '#e9dcf5', aspect: w / d, size: 0.13 }));
+    const top = k.tex(labelTex([p.title || 'GY-BME280', p.pinText || 'VIN  GND  SCL  SDA'], { bg: '#5b2a8c', fg: '#e9dcf5', aspect: w / d, size: 0.13 }));
     rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x5b2a8c), 0, y, 0);
     lbox(g, w * 0.55, 0.01, d * 0.5, k.pcb(0x5b2a8c), top, 1.2, y + 1, d * 0.18);
     rbox(g, 2.5, 0.9, 2.5, 0.15, k.metal(), 3.2, y + 1, -2.2);
@@ -321,10 +329,12 @@ export const MODELS = {
   xiao(g, w, d, p, k, ctx) {
     for (const q of ctx.pins) box(g, 2.0, 0.3, 1.4, k.tin(), q.x, 0, q.z);
     rbox(g, w, 1.0, d, 0.5, k.pcb(0x141517), 0, 0.15, 0);
-    rbox(g, 9.0, 3.1, 7.4, 1.2, k.metal(), 0, 1.15, -d / 2 + 3.2);
+    for (const q of ctx.pins) box(g, 1.7, 0.03, 1.5, k.gold(), Math.sign(q.x) * (w / 2 - 0.85), 1.15, q.z); // almenas
+    usbC(g, k, 0, 1.15, -d / 2 - 1.2, 7.3);
+    for (const s of [-1, 1]) { box(g, 1.9, 0.7, 2.6, k.metal(), s * 6.0, 1.15, -d / 2 + 4.6); box(g, 0.8, 0.25, 1.3, k.black(), s * 6.0, 1.85, -d / 2 + 4.6); } // reset y usuario
     const top = k.texMetal(labelTex(['XIAO', 'nRF52840'], { bg: '#c9ccd1', fg: '#43474d', aspect: 1.1, size: 0.18 }));
-    rbox(g, 10.5, 1.8, 9.5, 0.3, k.metal(), 0, 1.15, 3.2);
-    lbox(g, 9.8, 0.02, 8.8, k.metal(), top, 0, 2.95, 3.2);
+    rbox(g, 11.6, 1.8, 10.4, 0.3, k.metal(), 0, 1.15, 4.0);
+    lbox(g, 10.8, 0.02, 9.6, k.metal(), top, 0, 2.95, 4.0);
   },
 
   // reed relay HFD4/3
@@ -338,8 +348,11 @@ export const MODELS = {
   // ---- energía ----
   mppt(g, w, d, p, k, ctx) {
     const lift = p.lift ?? 1.6, t = 1.6, y = lift + t;
+    if (p.variant === 'sd30' && d > w) return sd30(g, w, d, k, lift, t, ctx.pins);
     for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, lift + t + 0.5); cyl(g, 1.0, 0.7, k.tin(), q.x, y, q.z, 'y', 0.35, 14); }
     if (p.variant === 'cn3791') return cn3791(g, k, lift, t, ctx.pins);
+    if (p.variant === 'cn3065') return cn3065(g, k, lift, t, ctx.pins);
+    if (p.variant === 'sd05') return sd05(g, w, d, k, lift, t, ctx.pins);
     const top = k.tex(labelTex([p.title || 'MPPT', 'IN+  IN−      OUT+  OUT−'], { bg: '#1f4fa6', fg: '#e8eef8', aspect: w / d, size: 0.1 }));
     rbox(g, w, t, d, 0.5, k.pcb(0x1f4fa6), 0, lift, 0);
     lbox(g, w * 0.98, 0.01, d * 0.98, k.pcb(0x1f4fa6), top, 0, y, 0);
@@ -396,6 +409,11 @@ export const MODELS = {
       inductor(g, k, 0, y, -2, 5, 2.8, '4R7');
       ic(g, k, 0, y, 3.5, 2.9, 1.6, 6, { h: 1 });
       smd(g, k, -2.5, y, 6.5, 2, 1.2, 0xa07c4f, true); smd(g, k, 2.5, y, 6.5, 2, 1.2, 0xa07c4f, true);
+    } else if (d > 20) {
+      // módulo TPS63020 grande, componentes hacia arriba y el rótulo libre en el centro
+      inductor(g, k, 0, y, -5.4, 4.4, 2, '1R0');
+      ic(g, k, 0, y, 4.6, 3, 4, 14, { h: 0.9 });
+      for (const s of [-1, 1]) { smd(g, k, s * 5, y, -5.4, 2, 1.2, 0xa07c4f, true); smd(g, k, s * 5, y, 4.6, 2, 1.2, 0xa07c4f, true); }
     } else {
       // módulo pequeño (mini buck-boost / TPS del derecho)
       rbox(g, 2.5, 1.2, 2.0, 0.2, k.M(0x2a2b2d), -1.2, y, 0.8);
@@ -428,7 +446,8 @@ export const MODELS = {
       m.position.set(0, 10.4, d / 2 - 3.6 - i * 0.9); g.add(m);
     }
     if (ctx.cfg.cells) {
-      const wrap = labelTex(['18650  Li-ion  3.7V', '⊕  3000 mAh'], { bg: '#2367c9', fg: '#dfe9f7', aspect: 4, size: 0.3, rot: -Math.PI / 2 });
+      const wrap = labelTex(['18650  Li-ion  3.7V', '⊕  3000 mAh'], { bg: '#2367c9', fg: '#dfe9f7', aspect: 65 / 57.5, size: 0.085, rot: -Math.PI / 2 });
+      wrap.wrapS = THREE.RepeatWrapping; wrap.offset.x = 0.5; // el texto, en la cara de arriba
       const L = 65, r = 9.15, cz = -0.8;
       const bat = cyl(g, r, L, k.M(0xffffff, { map: wrap, roughness: 0.3 }), 0, 1.3 + r, cz, 'z', r, 48);
       bat.rotation.y = Math.PI;
@@ -720,6 +739,86 @@ function gyNeo6m(g, w, d, k, ctx) {
   cyl(g, 1.1, 0.35, k.tin(), 0.6, ay + 4.85, az + 0.6, 'y', 0.7, 20);
   const name = k.tex(labelTex(['GY-NEO6MV2'], { bg: '#14264f', fg: '#eef2fa', aspect: 6, size: 0.7 }));
   lbox(g, 12, 0.01, 1.7, blue, name, 0, at, -s * (d / 2 - 1.2));
+}
+
+// USB-C tumbado con la boca hacia -z
+function usbC(g, k, x, y, z, len) {
+  const slot = (W, H) => {
+    const r = H / 2, s = new THREE.Shape();
+    s.absarc(W / 2 - r, r, r, -Math.PI / 2, Math.PI / 2); s.absarc(-W / 2 + r, r, r, Math.PI / 2, Math.PI * 1.5); return s;
+  };
+  add(g, new THREE.ExtrudeGeometry(slot(8.94, 3.2), { depth: len, bevelEnabled: false, curveSegments: 10 }), k.metal(), x, y, z);
+  add(g, new THREE.ShapeGeometry(slot(8.3, 2.56), 10), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.8, side: THREE.DoubleSide }), x, y + 0.32, z - 0.02);
+  box(g, 6.6, 0.7, 0.06, k.M(0x2a2b2d), x, y + 1.25, z - 0.05);
+}
+
+// conector JST PH de 2 pines; e = -1 / 1: hacia qué extremo (z) mira
+function jst(g, k, x, y, z, e) {
+  rbox(g, 7.6, 5.2, 6.6, 0.3, k.M(0xeee6cc, { roughness: 0.6 }), x, y, z);
+  for (const a of [-1, 1]) {
+    box(g, 0.4, 0.05, 3.2, k.M(0x3a372e), x + a * 2.1, y + 5.2, z);
+    box(g, 0.5, 0.4, 2.4, k.tin(), x + a, y, z - e * 4.2);
+  }
+}
+
+// CN3065 "Solar Charger v1.0": micro USB y SOLAR en un extremo, BATT IN y SYS OUT en el otro, y los cuatro
+// taladros (solar + −, batería − +) en el borde largo. Medidas del módulo tomadas de su foto (aprox.).
+function cn3065(parent, k, lift, t, pins) {
+  const w = 19, d = 41, px = -w / 2 + 1.5, pz = 0.6;
+  const mx = pins.reduce((a, q) => a + q.x, 0) / pins.length, mz = pins.reduce((a, q) => a + q.z, 0) / pins.length;
+  const g = new THREE.Group(); g.position.set(mx - px, 0, mz - pz); parent.add(g);
+  for (const e of [-1, 1]) box(g, 2.5, lift, 5.08, k.plastic(), px, 0, pz + e * 3.81);
+  const y = lift + t, blue = 0x174a94, css = '#174a94', pcb = k.pcb(blue);
+  rbox(g, w, t, d, 0.4, pcb, 0, lift, 0);
+  const txt = (s, x, z, L, rot = 0) => lbox(g, rot ? 1.6 : L, 0.01, rot ? L : 1.6, pcb,
+    k.tex(labelTex([s], { bg: css, fg: '#e8eef8', aspect: rot ? 1.6 / L : L / 1.6, size: rot ? 0.75 * 1.6 / L : 0.75, rot })), x, y, z);
+  jst(g, k, -4.6, y, -d / 2 + 3.6, -1);                       // SOLAR
+  jst(g, k, -4.6, y, d / 2 - 3.6, 1); jst(g, k, 4.6, y, d / 2 - 3.6, 1); // BATT IN y SYS OUT
+  rbox(g, 7.6, 2.6, 5.4, 0.3, k.metal(), 4.8, y, -d / 2 + 2.2);  // micro USB
+  box(g, 6.2, 1.5, 0.05, k.black(), 4.8, y + 0.55, -d / 2 - 0.52);
+  txt('SOLAR', -4.4, -8.6, 5); txt('USB', 4.8, -d / 2 + 6.4, 3.2); txt('BATT IN', -4.4, 8.6, 6); txt('SYS OUT', 4.4, 8.6, 6);
+  rbox(g, 4.4, 2.2, 5.6, 0.2, k.black(), 1.6, y, -5.4);          // diodo de entrada
+  for (const e of [-1, 1]) box(g, 2.4, 1.0, 0.9, k.tin(), 1.6, y, -5.4 + e * 3.0);
+  rbox(g, 3.0, 0.9, 3.0, 0.08, k.black(), 1.4, y, 2.6);          // CN3065
+  rbox(g, 2.8, 1.9, 3.5, 0.12, k.M(0xd9a520, { roughness: 0.55 }), -3.4, y, -1.2); // tántalo
+  box(g, 2.82, 1.92, 0.7, k.M(0x7a4a12, { roughness: 0.5 }), -3.4, y, -2.4);
+  smd(g, k, 1.4, y, 6.4, 1.6, 0.9, 0xa07c4f);
+  for (const z of [-1.4, 0.4]) smd(g, k, 6.4, y, z, 1.6, 0.8, 0x2a2c30);
+  led(g, k, 6.4, y, 2.4, 0xff3322); led(g, k, 6.4, y, 4.0, 0x22ff55);
+}
+
+// SD30CRMA de pie (BAT arriba, VIN abajo), soldado sobre pads SMD. Posiciones medidas en la foto del módulo.
+function sd30(parent, w, d, k, lift, t, pins) {
+  for (const q of pins) box(parent, 2.6, lift + t + 0.1, 2.6, k.tin(), q.x, 0, q.z);
+  const g = new THREE.Group(); g.rotation.y = Math.PI / 2; parent.add(g); // aquí +x es el lado de la batería
+  const y = lift + t, pcb = k.pcb(0x17181b);
+  rbox(g, d, t, w, 0.4, pcb, 0, lift, 0);
+  const txt = (str, x, z) => lbox(g, 3.4, 0.01, 1.5, pcb, k.tex(labelTex([str], { bg: '#17181b', fg: '#e8eef8', aspect: 3.4 / 1.5, size: 0.75 })), x, y, z);
+  txt('VIN', -d / 2 + 2.6, -7.4); txt('GND', -d / 2 + 2.6, 7.4); txt('BAT', d / 2 - 2.4, -7.4); txt('GND', d / 2 - 2.4, 7.4);
+  for (const x of [-11.3, 16]) { // electrolíticos verdes
+    cyl(g, 3, 7.2, k.M(0x1f6a3a, { roughness: 0.4 }), x, y, -5.9);
+    cyl(g, 2.8, 0.15, k.metal(), x, y + 7.2, -5.9);
+  }
+  ic(g, k, -3.4, y, -5.6, 4.9, 3.9, 8);
+  ic(g, k, -8, y, 4.6, 4.9, 3.9, 8);
+  rbox(g, 4.4, 2.2, 5.0, 0.2, k.black(), 7.2, y, -5.4);                  // diodo
+  box(g, 4.8, 10, 9.5, k.M(0x2a5fbf, { roughness: 0.5 }), 0, y, 3.6);     // potenciómetro multivuelta
+  cyl(g, 1.1, 0.8, k.M(0xc9a24a, { metalness: 1, roughness: 0.3 }), 0, y + 10, 0.6);
+  rbox(g, 10, 4, 10, 0.8, k.M(0x8d8a84, { roughness: 0.6 }), 8.8, y, 3.6);
+  lbox(g, 7.4, 0.02, 7.4, k.metal(), k.tex(labelTex(['470'], { bg: '#8d8a84', fg: '#2c2b29', aspect: 1, size: 0.34 })), 8.8, y + 4, 3.6);
+  led(g, k, -13.4, y, 1.2, 0xff3322); led(g, k, -13.4, y, 3.2, 0x22ff55);
+}
+
+// SD05CRMA: 10 × 18,7 mm, CN3168 en SO-8, LEDs en un extremo y los cuatro pads cuadrados en el otro
+function sd05(g, w, d, k, lift, t, pins) {
+  const y = lift + t, z1 = pins[0].z, e = z1 > 0 ? 1 : -1, xs = pins.map(q => q.x);
+  box(g, Math.max(...xs) - Math.min(...xs) + 2.5, lift, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, z1);
+  rbox(g, w, t, d, 0.3, k.pcb(0x174a78), 0, lift, 0);
+  for (const q of pins) box(g, 2.1, 0.04, 2.1, k.tin(), q.x, y, q.z);
+  for (const x of [-2.4, 2.4]) smd(g, k, x, y, z1 - e * 3.9, 2.0, 1.25, 0x8a6a45);  // C1, C2
+  ic(g, k, 0, y, z1 - e * 8.0, 4.9, 3.9, 8);                                        // CN3168
+  for (const x of [-2.4, 2.4]) smd(g, k, x, y, z1 - e * 12.3, 2.0, 1.25, 0x18191b); // R1, R2
+  led(g, k, -2.4, y, z1 - e * 15.3, 0xff3322); led(g, k, 2.4, y, z1 - e * 15.3, 0x22ff55);
 }
 
 // Módulo CN3791 de 19 × 44 mm con 2 JST-PH por extremo. Se coloca por su tira de 4 pines (VIN GND GND BAT),

@@ -17,8 +17,8 @@ const XIAO = [30.34, 34.39, 47.81, 55.39];
 const PARTS = {
   // ---- microcontrolador ----
   U5_PINS: { kind: 'maleHeaders', rect: PM, pinsFrom: 'U5', label: T.maleHeaders },
-  U5_SPACER: { kind: 'spacer', rect: PM, pinsFrom: 'U5', label: T.spacer },
-  U5_SOCKET: { kind: 'femaleHeaders', rect: PM, pinsFrom: 'U5', label: T.socket },
+  U5_SPACER: { kind: 'spacer', rot: -90, rect: PM, pinsFrom: 'U5', label: T.spacer },
+  U5_SOCKET: { kind: 'femaleHeaders', rot: -90, rect: PM, pinsFrom: 'U5', label: T.socket },
   U5: { kind: 'promicro', rect: PM, rot: -90, pins: [[9.91, 54.1], [9.91, 51.56], [9.91, 49.02], [9.91, 46.48], [9.91, 43.94], [9.91, 41.4], [9.91, 38.86], [9.91, 36.32], [9.91, 33.78], [9.91, 31.24], [9.91, 28.7], [9.91, 26.16], [9.91, 23.62], [25.14, 54.1], [25.15, 51.56], [25.15, 49.02], [25.15, 46.48], [25.15, 43.94], [25.15, 41.4], [25.15, 38.86], [25.15, 36.32], [25.15, 33.78], [25.15, 31.24], [25.15, 28.7], [25.15, 26.16], [25.15, 23.62]], label: 'nRF52840 Pro Micro' },
   XIAO: { kind: 'xiao', rect: XIAO, smdPins: true, pins: [[31.5, 52.32], [31.5, 49.78], [31.5, 47.24], [31.5, 44.7], [31.5, 42.16], [31.49, 39.62], [31.49, 37.08], [46.74, 52.32], [46.73, 49.78], [46.73, 47.24], [46.73, 44.7], [46.73, 42.16], [46.73, 39.62], [46.73, 37.08]], label: 'XIAO nRF52840' },
   // ---- radios ----
@@ -35,36 +35,36 @@ const PARTS = {
   R1: { kind: 'resistor', text: '105', rect: [18.34, 17.22, 23.44, 18.87], smdPins: true, pins: [[19.46, 18.03], [22.45, 18.03]], label: 'R1 · 1 MΩ' },
   R2: { kind: 'resistor', text: '105', rect: [18.34, 14.44, 23.44, 16.09], smdPins: true, pins: [[19.46, 15.24], [22.45, 15.24]], label: 'R2 · 1 MΩ' },
   C100N: { kind: 'bead', rect: [9.64, 14.59, 12.94, 18.72], pins: [[11.3, 17.91], [11.3, 15.37]], label: tr('Condensador 100 nF', '100 nF capacitor') },
-  CTANT: { kind: 'cap', rect: [-5.59, 23.74, 0.64, 26.59], smdPins: true, pins: [[-3.94, 25.15], [-0.93, 25.15]], label: tr('Tántalo 100 µF', '100 µF tantalum') },
+  CTANT: { kind: 'cap', rect: [-5.59, 23.74, 0.64, 26.59], smdPins: true, pins: [[-3.94, 25.15], [-0.93, 25.15]], plus: -1, label: tr('Tántalo 100 µF', '100 µF tantalum') },
   COUT: { kind: 'ecapRadial', dia: 10, h: 16, rect: [-26.06, 14.97, -16.09, 24.94], pins: [[-21.08, 17.4], [-21.08, 22.48]], label: tr('OUT · 1000 µF', 'OUT · 1000 µF') },
   CIN: { kind: 'ecapRadial', dia: 10, h: 16, rect: [-15.19, 9.19, -5.14, 19.24], pins: [[-12.7, 14.22], [-7.62, 14.22]], label: tr('IN · 1000 µF', 'IN · 1000 µF') },
   RESET: { kind: 'button', rot: 90, rect: [3.26, 31.99, 6.26, 35.97], smdPins: true, pins: [[4.83, 36.24], [4.83, 31.84]], label: 'RESET' },
   BTN: { kind: 'button', rot: 90, rect: [3.26, 24.79, 6.26, 28.77], smdPins: true, pins: [[4.83, 29], [4.83, 24.6]], label: 'BTN' },
   SW: { kind: 'switch', rot: 90, rect: [-53.06, -34.46, -46.31, -21.86], pins: [[-49.66, -25.65], [-49.66, -28.19], [-49.66, -30.73]], label: tr('Interruptor ON/OFF', 'ON/OFF switch') },
   SERIAL: { kind: 'maleHeaders', rect: [3.56, 47.44, 6.04, 54.72], pins: [[4.83, 53.59], [4.83, 51.05], [4.83, 48.51]], label: 'SERIAL (GND, TX, RX)' },
-  OLED: { kind: 'oled', rot: 90, rect: [25.24, 4.09, 52.24, 31.77], pins: [[34.99, 30.35], [37.49, 30.35], [39.99, 30.35], [42.49, 30.35]], label: tr('OLED SSD1306 0,96"', 'SSD1306 0.96" OLED') },
+  OLED: { kind: 'oled', h: 11, rot: 90, rect: [25.24, 4.09, 52.24, 31.77], pins: [[34.99, 30.35], [37.49, 30.35], [39.99, 30.35], [42.49, 30.35]], label: tr('OLED SSD1306 0,96"', 'SSD1306 0.96" OLED') },
   // ---- boost ----
-  B_HW085: { kind: 'boost', variant: 'hw085', title: 'MT3608', rot: 90, rect: [-50.81, 9.27, -28.84, 20.37], pins: [[-49.13, 14.51], [-49.13, 11.01], [-31.13, 11.01]], label: 'Boost HW-085' },
-  B_3A: { kind: 'boost', variant: 'boost3a', title: '5V BOOST', rot: 90, rect: [-52.46, 4.99, -27.94, 21.72], smdPins: true, pins: [[-49.15, 18.54], [-49.15, 8], [-31.13, 18.51], [-31.11, 8]], label: tr('Boost 5 V (opción 2)', '5 V boost (option 2)') },
+  B_HW085: { kind: 'boost', variant: 'hw085', rot: 90, rect: [-50.81, 9.27, -28.84, 20.37], pins: [[-49.13, 14.51], [-49.13, 11.01], [-31.13, 11.01], [-31.13, 18.51]], label: 'Boost HW-085' },
+  B_3A: { kind: 'boost', variant: 'boost3a', rot: 90, rect: [-52.46, 4.99, -27.94, 21.72], smdPins: true, pins: [[-49.15, 18.54], [-49.15, 8], [-31.13, 18.51], [-31.11, 8]], label: tr('Boost 5 V (opción 2)', '5 V boost (option 2)') },
   B_TPS: { kind: 'boost', variant: 'tps', title: 'TPS63020', lift: 1.5, rect: [-50.96, 0.94, -33.41, 27.49], pins: [[-49.41, 25.98], [-46.87, 25.97], [-37.45, 25.97], [-34.91, 25.97], [-49.41, 2.47], [-46.87, 2.47], [-37.45, 2.47], [-34.91, 2.47]], label: 'Boost TPS63020 / XL63020' },
   // ---- cargadores solares ----
   CH_3791: { kind: 'mppt', variant: 'cn3791', title: 'CN3791', lift: 2.5, rect: [30.19, -17.81, 50.14, 26.97], pins: [[48.4, 4.19], [48.4, 1.65], [48.4, -0.89], [48.4, -3.43]], label: 'CN3791 MPPT' },
-  CH_3065: { kind: 'mppt', title: 'CN3065', lift: 2.5, rect: [31.54, -0.78, 47.29, 12.34], pins: [[32.51, 10.92], [32.51, 8.38], [32.51, 3.3], [32.51, 0.76]], label: 'CN3065' },
-  CH_SD05: { kind: 'mppt', title: 'SD05CRMA', lift: 1.6, rect: [36.49, -10.53, 46.54, 8.22], pins: [[37.72, -9.4], [40.26, -9.4], [42.8, -9.4], [45.34, -9.4]], label: 'SD05CRMA' },
+  CH_3065: { kind: 'mppt', variant: 'cn3065', title: 'CN3065', lift: 2.5, rect: [31.54, -0.78, 47.29, 12.34], pins: [[32.51, 10.92], [32.51, 8.38], [32.51, 3.3], [32.51, 0.76]], label: 'CN3065' },
+  CH_SD05: { kind: 'mppt', variant: 'sd05', title: 'SD05CRMA', lift: 1.6, rect: [36.49, -10.53, 46.54, 8.22], pins: [[37.72, -9.4], [40.26, -9.4], [42.8, -9.4], [45.34, -9.4]], label: 'SD05CRMA' },
   CH_SD30: { kind: 'mppt', variant: 'sd30', title: 'SD30CRMA', lift: 1.6, rect: [30.64, -17.81, 48.79, 26.97], smdPins: true, pins: [[36.64, 24.83], [42.61, 24.83], [36.77, -15.68], [42.61, -15.68]], label: 'SD30CRMA' },
   // ---- sensores ----
   INA: { kind: 'ina219', rect: [-14.44, -14.28, 10.91, 7.92], pins: [[-7.75, -11.57], [-5.21, -11.57], [-2.67, -11.57], [-0.13, -11.57], [2.41, -11.57], [4.95, -11.57]], label: 'INA219' },
   BME: { kind: 'bme', rect: [12.34, -11.06, 24.04, 4.09], pins: [[13.46, 2.92], [13.46, 0.38], [13.46, -2.16], [13.46, -4.7], [13.46, -7.24], [13.46, -9.78]], label: 'BME280 / BME680' },
-  AHT: { kind: 'bme', rect: [26.29, -8.36, 36.04, 1.47], pins: [[27.69, 0.38], [27.69, -2.16], [27.69, -4.7], [27.69, -7.24]], label: 'AHT20 + BMP280', turn: true },
+  AHT: { kind: 'bme', rect: [26.29, -8.36, 36.04, 1.47], pins: [[27.69, 0.38], [27.69, -2.16], [27.69, -4.7], [27.69, -7.24]], label: 'AHT20 + BMP280', turn: true, title: 'AHT20+BMP280', pinText: 'VDD  SDA  GND  SCL' },
   // ---- GPS ----
   QGPS: { kind: 'sot23', rect: [-47.21, 42.94, -43.76, 46.09], smdPins: true, pins: [[-46.47, 45.53], [-46.47, 43.63], [-44.47, 44.58]], label: tr('MOSFET del GPS (SI2312)', 'GPS MOSFET (SI2312)') },
   RGPS: { kind: 'resistor', text: '103', rot: 90, rect: [-50.96, 42.49, -49.16, 46.84], smdPins: true, pins: [[-50.04, 46.18], [-50.04, 43.23]], label: tr('10 kΩ del GPS', 'GPS 10 kΩ') },
   GPSHDR: { kind: 'maleHeaders', rect: [-52.91, 35.29, -40.46, 37.84], pins: [[-51.82, 36.58], [-49.28, 36.58], [-46.74, 36.58], [-44.2, 36.58], [-41.66, 36.58]], label: tr('Conector GPS', 'GPS header') },
-  GPS: { kind: 'gps', noHdr: true, rect: [-53.74, 35.60, -39.74, 53.60], pinsFrom: 'GPSHDR', label: tr('Módulo GPS (NEO-6M / ATGM336H)', 'GPS module (NEO-6M / ATGM336H)') },
+  GPS: { kind: 'gps', noHdr: true, rect: [-53.74, 35.60, -39.74, 53.60], pinsFrom: 'GPSHDR', label: tr('Módulo GPS ATGM336H', 'ATGM336H GPS module') },
   // ---- watchdog ----
   U_WD: { kind: 'dip', title: 'ATtiny13A', rect: [-52.46, -18.71, -43.84, -8.96], pins: [[-51.94, -10.03], [-51.94, -12.57], [-51.94, -15.11], [-51.94, -17.65], [-44.32, -10.03], [-44.32, -12.57], [-44.32, -15.11], [-44.32, -17.65]], label: tr('ATtiny13A (watchdog)', 'ATtiny13A (watchdog)') },
   RELAY: { kind: 'relay', rect: [-42.56, -7.68, -32.36, -0.93], pins: [[-41.26, -1.78], [-39.07, -1.78], [-36.87, -1.78], [-33.67, -1.78], [-41.26, -6.86], [-39.07, -6.86], [-36.87, -6.86], [-33.67, -6.86]], label: tr('Relé HFD4/3', 'HFD4/3 relay') },
-  DIODE: { kind: 'resistor', text: 'T4', rot: 90, rect: [-31.16, -6.26, -29.36, -2.13], smdPins: true, pins: [[-30.23, -2.56], [-30.23, -5.83]], label: 'Diodo 1N4148W' },
+  DIODE: { kind: 'diode', rot: 90, rect: [-31.16, -6.26, -29.36, -2.13], smdPins: true, pins: [[-30.23, -2.56], [-30.23, -5.83]], label: tr('Diodo 1N4148W', '1N4148W diode') },
   QWD: { kind: 'sot23', rect: [-35.36, -14.21, -31.61, -10.61], smdPins: true, pins: [[-33.53, -11.45], [-34.48, -13.45], [-32.58, -13.45]], label: 'SI2312 (watchdog)' },
   R100: { kind: 'resistor', text: '101', rect: [-41.66, -11.88, -37.16, -10.16], smdPins: true, pins: [[-40.85, -11.05], [-37.89, -11.05]], label: '100 Ω' },
   R10K: { kind: 'resistor', text: '103', rect: [-41.66, -14.73, -37.16, -12.93], smdPins: true, pins: [[-40.85, -13.84], [-37.89, -13.84]], label: '10 kΩ' },
@@ -79,8 +79,8 @@ const PARTS = {
 // ---- v1.2 Mini 10 × 10 cm (rev D): una sola 18650, un fusible y hueco para CN3795 ----
 const PARTS_M = {
   U5_PINS: { kind: 'maleHeaders', rect: [141.83, 22.47, 159.69, 55.04], pinsFrom: 'U5', label: T.maleHeaders },
-  U5_SPACER: { kind: 'spacer', rect: [141.83, 22.47, 159.69, 55.04], pinsFrom: 'U5', label: T.spacer },
-  U5_SOCKET: { kind: 'femaleHeaders', rect: [141.83, 22.47, 159.69, 55.04], pinsFrom: 'U5', label: T.socket },
+  U5_SPACER: { kind: 'spacer', rot: -90, rect: [141.83, 22.47, 159.69, 55.04], pinsFrom: 'U5', label: T.spacer },
+  U5_SOCKET: { kind: 'femaleHeaders', rot: -90, rect: [141.83, 22.47, 159.69, 55.04], pinsFrom: 'U5', label: T.socket },
   U5: { kind: 'promicro', rect: [141.83, 22.47, 159.69, 55.04], pins: [[143.13, 54.1], [143.13, 51.56], [143.13, 49.02], [143.13, 46.48], [143.13, 43.94], [143.13, 41.4], [143.13, 38.86], [143.13, 36.32], [143.13, 33.78], [143.13, 31.24], [143.13, 28.7], [143.13, 26.16], [143.13, 23.62], [158.37, 54.1], [158.37, 51.56], [158.37, 49.02], [158.37, 46.48], [158.37, 43.94], [158.37, 41.4], [158.37, 38.86], [158.37, 36.32], [158.37, 33.78], [158.37, 31.24], [158.37, 28.7], [158.37, 26.16], [158.37, 23.62]], label: 'nRF52840 Pro Micro', rot: -90 },
   XIAO: { kind: 'xiao', rect: [163.62, 33.90, 181.40, 54.40], pins: [[164.85, 51.05], [164.85, 48.51], [164.85, 45.97], [164.85, 43.43], [164.85, 40.89], [164.84, 38.35], [164.84, 35.81], [180.09, 51.05], [180.08, 48.51], [180.08, 45.97], [180.08, 43.43], [180.08, 40.89], [180.08, 38.35], [180.08, 35.81]], label: 'XIAO nRF52840', smdPins: true },
   E22: { kind: 'radio', rect: [100.97, 26.97, 139.19, 53.75], pins: [[106.31, 52.39], [108.85, 52.39], [111.39, 52.39], [118.99, 52.39], [121.53, 52.39], [124.07, 52.39], [126.61, 52.39], [129.15, 52.39], [131.69, 52.39], [134.23, 52.39], [136.77, 52.39], [106.31, 28.39], [108.85, 28.39], [111.39, 28.39], [118.99, 28.39], [121.53, 28.39], [124.07, 28.39], [126.61, 28.39], [129.15, 28.39], [131.69, 28.39], [134.23, 28.39], [136.77, 28.39]], label: 'E22 / E22P', h: 3.9, pcb: 0x1d5e3c, shield: [0.18, 0.08, 0.96, 0.92], smdPins: true },
@@ -95,32 +95,32 @@ const PARTS_M = {
   R1: { kind: 'resistor', rect: [136.04, 18.04, 141.04, 19.61], pins: [[137.06, 18.8], [140.06, 18.8]], label: 'R1 · 1 MΩ', text: '105', smdPins: true },
   R2: { kind: 'resistor', rect: [136.04, 15.25, 141.04, 16.83], pins: [[137.06, 16], [140.06, 16]], label: 'R2 · 1 MΩ', text: '105', smdPins: true },
   C100N: { kind: 'bead', rect: [147.40, 15.25, 150.54, 19.33], pins: [[148.97, 18.54], [148.97, 16]], label: tr('Condensador 100 nF', '100 nF capacitor') },
-  CTANT: { kind: 'cap', rect: [132.54, 22.47, 138.69, 25.33], pins: [[134.11, 23.88], [137.11, 23.88]], label: tr('Tántalo 100 µF', '100 µF tantalum'), smdPins: true },
+  CTANT: { kind: 'cap', rect: [132.54, 22.47, 138.69, 25.33], pins: [[134.11, 23.88], [137.11, 23.88]], plus: -1, label: tr('Tántalo 100 µF', '100 µF tantalum'), smdPins: true },
   COUT: { kind: 'ecapRadial', rect: [117.76, 13.11, 127.76, 23.18], pins: [[122.81, 20.7], [122.81, 15.62]], label: tr('OUT · 1000 µF bajo ESR', 'OUT · 1000 µF low ESR'), dia: 10, h: 16 },
   CIN: { kind: 'ecapRadial', rect: [111.04, 2.75, 121.04, 12.83], pins: [[116.08, 5.21], [116.08, 10.29]], label: tr('IN · 1000 µF bajo ESR', 'IN · 1000 µF low ESR'), dia: 10, h: 16 },
   BTN: { kind: 'button', rect: [110.12, -14.53, 115.90, -11.53], pins: [[110.83, -13.08], [115.23, -13.08]], label: 'BTN', smdPins: true },
   RESET: { kind: 'button', rect: [109.97, -19.46, 115.76, -16.46], pins: [[110.7, -18.03], [115.1, -18.03]], label: 'RESET', smdPins: true },
   SW: { kind: 'switch', rect: [84.40, -32.25, 91.12, -19.53], pins: [[87.76, -21.11], [87.76, -25.91], [87.76, -30.71]], label: tr('Interruptor ON/OFF', 'ON/OFF switch'), rot: 90 },
   SERIAL: { kind: 'maleHeaders', rect: [159.54, 13.61, 162.04, 21.18], pins: [[160.78, 19.94], [160.78, 17.4], [160.78, 14.86]], label: 'SERIAL (GND, TX, RX)' },
-  OLED: { kind: 'oled', rect: [158.33, 3.11, 185.33, 30.83], pins: [[168.08, 29.34], [170.58, 29.34], [173.08, 29.34], [175.58, 29.34]], label: tr('OLED SSD1306 0,96"', 'SSD1306 0.96" OLED'), rot: 90 },
-  B_HW085: { kind: 'boost', rect: [86.33, 8.54, 108.26, 19.61], pins: [[88.03, 13.75], [88.03, 10.25], [106.03, 10.25]], label: 'Boost HW-085', variant: 'hw085', title: 'MT3608', rot: 90 },
-  B_3A: { kind: 'boost', rect: [84.69, 4.25, 109.26, 20.97], pins: [[88.01, 17.78], [88.01, 7.24], [106.05, 17.78], [106.05, 7.24]], label: tr('Boost 5 V (opción 2)', '5 V boost (option 2)'), variant: 'boost3a', title: '5V BOOST', rot: 90, smdPins: true },
+  OLED: { kind: 'oled', h: 11, rect: [158.33, 3.11, 185.33, 30.83], pins: [[168.08, 29.34], [170.58, 29.34], [173.08, 29.34], [175.58, 29.34]], label: tr('OLED SSD1306 0,96"', 'SSD1306 0.96" OLED'), rot: 90 },
+  B_HW085: { kind: 'boost', rect: [86.33, 8.54, 108.26, 19.61], pins: [[88.03, 13.75], [88.03, 10.25], [106.03, 10.25], [106.03, 17.75]], label: 'Boost HW-085', variant: 'hw085', rot: 90 },
+  B_3A: { kind: 'boost', rect: [84.69, 4.25, 109.26, 20.97], pins: [[88.01, 17.78], [88.01, 7.24], [106.05, 17.78], [106.05, 7.24]], label: tr('Boost 5 V (opción 2)', '5 V boost (option 2)'), variant: 'boost3a', rot: 90, smdPins: true },
   B_TPS: { kind: 'boost', rect: [86.19, 0.18, 103.76, 26.68], pins: [[87.75, 25.22], [90.29, 25.21], [99.71, 25.21], [102.25, 25.21], [87.75, 1.71], [90.29, 1.71], [99.71, 1.71], [102.25, 1.71]], label: 'Boost TPS63020 / XL63020', variant: 'tps', title: 'TPS63020', lift: 1.5 },
   CH_3791: { kind: 'mppt', rect: [163.26, -17.67, 182.40, 26.47], pins: [[181.49, 3.17], [181.49, 0.63], [181.49, -1.91], [181.49, -4.45]], label: 'CN3791 MPPT', variant: 'cn3791', title: 'CN3791', lift: 2.5 },
-  CH_3065: { kind: 'mppt', rect: [164.62, -1.10, 180.40, 10.83], pins: [[165.61, 9.91], [165.61, 7.37], [165.61, 2.29], [165.61, -0.25]], label: 'CN3065', title: 'CN3065', lift: 2.5 },
-  CH_SD05: { kind: 'mppt', rect: [169.54, -11.67, 179.54, 7.11], pins: [[170.82, -10.41], [173.36, -10.41], [175.9, -10.41], [178.43, -10.41]], label: 'SD05CRMA', title: 'SD05CRMA', lift: 1.6 },
+  CH_3065: { kind: 'mppt', rect: [164.62, -1.10, 180.40, 10.83], pins: [[165.61, 9.91], [165.61, 7.37], [165.61, 2.29], [165.61, -0.25]], label: 'CN3065', variant: 'cn3065', title: 'CN3065', lift: 2.5 },
+  CH_SD05: { kind: 'mppt', rect: [169.54, -11.67, 179.54, 7.11], pins: [[170.82, -10.41], [173.36, -10.41], [175.9, -10.41], [178.43, -10.41]], label: 'SD05CRMA', variant: 'sd05', title: 'SD05CRMA', lift: 1.6 },
   CH_SD30: { kind: 'mppt', rect: [163.69, -18.46, 181.97, 25.97], pins: [[169.74, 23.81], [175.7, 23.81], [169.86, -16.7], [175.7, -16.7]], label: 'SD30CRMA', variant: 'sd30', title: 'SD30CRMA', lift: 1.6, smdPins: true },
   CH_3795: { kind: 'mppt', rect: [163.26, -16.25, 183.19, 18.90], pins: [[164.34, 17.78], [164.34, 15.24], [182.12, 17.78], [182.12, 15.24], [164.34, -12.7], [164.34, -15.24], [182.12, -12.7], [182.12, -15.24]], label: 'CN3795 MPPT', variant: 'cn3795', title: 'CN3795', rot: 90, lift: 1.6 },
   INA: { kind: 'ina219', rect: [119.12, -19.53, 144.62, 2.83], pins: [[125.86, -16.79], [128.4, -16.79], [130.94, -16.79], [133.48, -16.79], [136.02, -16.79], [138.56, -16.79]], label: 'INA219' },
   BME: { kind: 'bme', rect: [145.54, -3.82, 157.19, 11.25], pins: [[146.69, 10.03], [146.69, 7.49], [146.69, 4.95], [146.69, 2.41], [146.69, -0.13], [146.69, -2.67]], label: 'BME280 / BME680' },
-  AHT: { kind: 'bme', rect: [159.40, -0.75, 169.19, 9.11], pins: [[160.78, 8], [160.78, 5.46], [160.78, 2.92], [160.78, 0.38]], label: 'AHT20 + BMP280', turn: true },
+  AHT: { kind: 'bme', rect: [159.40, -0.75, 169.19, 9.11], pins: [[160.78, 8], [160.78, 5.46], [160.78, 2.92], [160.78, 0.38]], label: 'AHT20 + BMP280', turn: true, title: 'AHT20+BMP280', pinText: 'VDD  SDA  GND  SCL' },
   QGPS: { kind: 'sot23', rect: [90.26, 42.18, 93.83, 45.40], pins: [[91.08, 44.76], [91.08, 42.87], [93.07, 43.82]], label: tr('MOSFET del GPS (SI2312)', 'GPS MOSFET (SI2312)'), smdPins: true },
   RGPS: { kind: 'resistor', rect: [86.62, 41.75, 88.40, 46.18], pins: [[87.5, 45.42], [87.5, 42.46]], label: tr('10 kΩ del GPS', 'GPS 10 kΩ'), text: '103', rot: 90, smdPins: true },
   GPSHDR: { kind: 'maleHeaders', rect: [85.19, 34.54, 97.40, 37.11], pins: [[86.23, 35.81], [88.77, 35.81], [91.31, 35.81], [93.85, 35.81], [96.39, 35.81]], label: tr('Conector GPS', 'GPS header') },
-  GPS: { kind: 'gps', noHdr: true, rect: [84.31, 34.83, 98.31, 52.83], pinsFrom: 'GPSHDR', label: tr('Módulo GPS (NEO-6M / ATGM336H)', 'GPS module (NEO-6M / ATGM336H)') },
+  GPS: { kind: 'gps', noHdr: true, rect: [84.31, 34.83, 98.31, 52.83], pinsFrom: 'GPSHDR', label: tr('Módulo GPS ATGM336H', 'ATGM336H GPS module') },
   U_WD: { kind: 'dip', rect: [84.83, -16.10, 93.40, -6.46], pins: [[85.34, -7.49], [85.34, -10.03], [85.34, -12.57], [85.34, -15.11], [92.96, -7.49], [92.96, -10.03], [92.96, -12.57], [92.96, -15.11]], label: 'ATtiny13A (watchdog)', title: 'ATtiny13A' },
   RELAY: { kind: 'relay', rect: [94.33, -8.32, 104.54, -1.53], pins: [[95.64, -2.41], [97.84, -2.41], [100.04, -2.41], [103.24, -2.41], [95.64, -7.49], [97.84, -7.49], [100.04, -7.49], [103.24, -7.49]], label: tr('Relé HFD4/3', 'HFD4/3 relay') },
-  DIODE: { kind: 'resistor', rect: [106.90, -6.89, 108.76, -2.75], pins: [[107.82, -3.19], [107.82, -6.46]], label: tr('Diodo 1N4148W', '1N4148W diode'), text: 'T4', rot: 90, smdPins: true },
+  DIODE: { kind: 'diode', rect: [106.90, -6.89, 108.76, -2.75], pins: [[107.82, -3.19], [107.82, -6.46]], label: tr('Diodo 1N4148W', '1N4148W diode'), rot: 90, smdPins: true },
   QWD: { kind: 'sot23', rect: [101.47, -14.10, 105.26, -10.53], pins: [[103.38, -11.32], [102.43, -13.32], [104.33, -13.32]], label: 'SI2312 (watchdog)', smdPins: true },
   R100: { kind: 'resistor', rect: [95.12, -12.53, 99.97, -10.82], pins: [[96.06, -11.68], [99.01, -11.68]], label: '100 Ω', text: '101', smdPins: true },
   R10K: { kind: 'resistor', rect: [95.12, -15.32, 99.97, -13.60], pins: [[96.06, -14.48], [99.01, -14.48]], label: '10 kΩ', text: '103', smdPins: true },
@@ -157,8 +157,8 @@ const MY_RADIOS = {
   e80: RADIOS.e80,
 };
 const MCUS = {
-  xiao: { name: 'XIAO nRF52840', desc: tr('Recomendado. Más fiable; GPS o sensores I²C (ambos con firmware modificado).', 'Recommended. More reliable; GPS or I²C sensors (both with modified firmware).') },
-  promicro: { name: 'Pro Micro nRF52840', desc: tr('Más económico. Permite GPS y sensores a la vez y el puerto serie.', 'Cheaper. Allows GPS and sensors together, and the serial port.') },
+  xiao: { name: 'XIAO nRF52840', desc: tr('Recomendado. Más fiable. GPS o I²C (sensores y pantalla), pero no los dos a la vez.', 'Recommended. More reliable. GPS or I²C (sensors and screen), but not both at once.') },
+  promicro: { name: 'Pro Micro nRF52840', desc: tr('Más económico. Permite GPS, sensores y pantalla a la vez, y el puerto serie.', 'Cheaper. Allows GPS, sensors and screen together, and the serial port.') },
 };
 const BOOSTS = {
   hw085: { name: 'HW-085', ref: 'B_HW085', link: AE('1005006818054730'), desc: tr('Opción 1. Quita las resistencias A y B para fijar 5 V.', 'Option 1. Remove resistors A and B to set 5 V.') },
@@ -180,6 +180,7 @@ const SENSORS = {
 export const DEFAULTS = { ver: 'v12', mcu: 'xiao', radio: 'e22p', boost: 'tps', charger: 'cn3791', sensor: 'none', xbus: 'i2c',
   wd: true, socket: false, gps: false, ina: false, oled: false, serial: false, cells: true };
 
+const usesI2C = cfg => cfg.sensor !== 'none' || cfg.ina || cfg.oled;
 const is5V = cfg => MY_RADIOS[cfg.radio].power === '5V';
 const isE22 = cfg => cfg.radio === 'e22p' || cfg.radio === 'e22';
 
@@ -191,26 +192,31 @@ export function normalize(c) {
   if (!BOOSTS[cfg.boost]) cfg.boost = DEFAULTS.boost;
   if (!CHARGERS[cfg.charger] || (CHARGERS[cfg.charger].only && CHARGERS[cfg.charger].only !== cfg.ver)) cfg.charger = DEFAULTS.charger;
   if (!SENSORS[cfg.sensor]) cfg.sensor = DEFAULTS.sensor;
-  if (cfg.xbus !== 'gps') cfg.xbus = 'i2c';
-  if (cfg.mcu === 'xiao') { cfg.socket = false; cfg.serial = false; }
+  if (cfg.mcu === 'xiao') {
+    // En el XIAO el GPS y el I2C usan los mismos pines: manda el XIAO SWITCH y lo del otro lado se quita
+    cfg.xbus = (c.xbus ?? (cfg.gps ? 'gps' : 'i2c')) === 'gps' ? 'gps' : 'i2c';
+    cfg.gps = cfg.xbus === 'gps';
+    if (cfg.gps) { cfg.sensor = 'none'; cfg.ina = false; cfg.oled = false; }
+    cfg.socket = false; cfg.serial = false;
+  } else cfg.xbus = cfg.gps && !usesI2C(cfg) ? 'gps' : 'i2c'; // por si después se cambia a XIAO
   return cfg;
 }
 
 export function form(cfg) {
-  const x = cfg.mcu === 'xiao';
+  const x = cfg.mcu === 'xiao', noI2C = x && cfg.xbus === 'gps';
   return [
     { key: 'ver', label: T.verField, type: 'seg', options: Object.entries(VERSIONS).map(([k, v]) => [k, v.name]), hint: VERSIONS[cfg.ver].note },
     { key: 'mcu', label: tr('Microcontrolador', 'Microcontroller'), type: 'cards', options: Object.entries(MCUS) },
+    { key: 'xbus', label: 'XIAO SWITCH', type: 'seg', options: [['i2c', tr('I²C (sensores y pantalla)', 'I²C (sensors and screen)')], ['gps', 'GPS']], hidden: !x,
+      hint: tr('En el XIAO, el GPS y el I²C comparten pines: o uno o el otro. Para tener los dos, elige el Pro Micro.', 'On the XIAO, GPS and I²C share pins: it is one or the other. To have both, choose the Pro Micro.') },
     { key: 'radio', label: 'Radio', type: 'cards', options: Object.entries(MY_RADIOS) },
     { key: 'boost', label: T.regField, type: 'cards', options: Object.entries(BOOSTS), hidden: !is5V(cfg) },
     { key: 'charger', label: tr('Cargador solar', 'Solar charger'), type: 'cards', options: Object.entries(CHARGERS).filter(([, c]) => !c.only || c.only === cfg.ver) },
-    { key: 'sensor', label: tr('Sensor ambiental', 'Environment sensor'), type: 'seg', options: Object.entries(SENSORS) },
-    { key: 'xbus', label: tr('XIAO SWITCH (firmware oficial)', 'XIAO SWITCH (official firmware)'), type: 'seg', options: [['i2c', 'I²C'], ['gps', 'GPS']], hidden: !x },
+    { key: 'sensor', label: tr('Sensor ambiental', 'Environment sensor'), type: 'seg', options: Object.entries(SENSORS), hidden: noI2C },
     { type: 'checks', items: [
       { key: 'wd', label: tr('Watchdog ATtiny13A con relé', 'ATtiny13A relay watchdog') },
-      { key: 'gps', label: 'GPS' },
-      { key: 'ina', label: 'INA219' },
-      { key: 'oled', label: tr('Pantalla OLED', 'OLED screen') },
+      ...(x ? [] : [{ key: 'gps', label: 'GPS' }]),
+      ...(noI2C ? [] : [{ key: 'ina', label: 'INA219' }, { key: 'oled', label: tr('Pantalla OLED', 'OLED screen') }]),
       ...(x ? [] : [{ key: 'serial', label: tr('Conector serie (UART)', 'Serial (UART) header') }, { key: 'socket', label: T.socketOpt }]),
       { key: 'cells', label: tr('Mostrar las baterías en 3D', 'Show the cells in 3D') },
     ] },
@@ -220,6 +226,8 @@ export function form(cfg) {
 export function partOverrides(cfg) {
   const r = MY_RADIOS[cfg.radio];
   const o = { E22: { text: r.mark('b') }, RA62: { text: r.mark('b') }, E80: { text: r.mark('b') } };
+  if (cfg.sensor === 'bme680') o.BME = { title: 'GY-BME680', label: 'BME680' };
+  else o.BME = { label: 'BME280' };
   if (cfg.ver === 'v12m') o.XRADIO = { bridge: 'down' };
   o.SELE22 = { bridge: cfg.radio === 'e22p' ? 'up' : 'down' };
   o.SWX1 = o.SWX2 = { bridge: cfg.xbus === 'i2c' ? 'up' : 'down' };
@@ -230,7 +238,8 @@ const radioRef = cfg => (isE22(cfg) ? 'E22' : cfg.radio === 'e80' ? 'E80' : 'RA6
 
 export function buildBOM(cfg) {
   const r = MY_RADIOS[cfg.radio];
-  const row = (group, ref, name, qty = 1, link = null, note = '') => ({ group, ref, name, qty, link, note });
+  // ref es lo que pone la serigrafía; parts, las piezas que se resaltan en 3D cuando no se llaman igual
+  const row = (group, ref, name, qty = 1, link = null, note = '', parts) => ({ group, ref, name, qty, link, note, parts });
   const rows = [];
   if (cfg.mcu === 'xiao') rows.push(row(G.base, 'XIAO', 'XIAO nRF52840', 1, AE('1005008326858009')));
   else {
@@ -240,15 +249,15 @@ export function buildBOM(cfg) {
   }
   rows.push(
     row(G.base, 'R1, R2', tr('Resistencia 1 MΩ (1206 o axial 1/4 W)', '1 MΩ resistor (1206 or 1/4 W axial)'), 2, BUY.res1206, T.dividerNote),
-    row(G.base, '100nF', tr('Condensador 100 nF', '100 nF capacitor'), 1, AE('1005007780136646'), tr('Lectura de voltaje.', 'Voltage reading.')),
+    row(G.base, '100nF', tr('Condensador 100 nF', '100 nF capacitor'), 1, AE('1005007780136646'), tr('Lectura de voltaje.', 'Voltage reading.'), ['C100N']),
     row(G.base, 'RESET, BTN', tr('Pulsador (reset y usuario)', 'Push button (reset and user)'), 2, BUY.button),
     row(G.radio, radioRef(cfg), r.name, 1, r.link, r.desc),
     row(G.radio, '—', T.ant, 1, null, T.essential));
   if (is5V(cfg)) {
     const b = BOOSTS[cfg.boost];
     rows.push(row(G.reg, b.ref, b.name, 1, b.link, tr('Ajustado a 5 V.', 'Set to 5 V.')),
-      row(G.reg, 'Tantalum', tr('Tántalo caja B 10 V 100 µF', '100 µF 10 V case B tantalum'), 1, AE('1005002548657852'), T.polarized),
-      row(G.reg, 'IN, OUT', tr('Electrolítico bajo ESR 1000 µF 16 V (Ø10, paso 5)', '1000 µF 16 V low-ESR electrolytic (Ø10, 5 mm pitch)'), 2, AE('33030332216'), T.polarized));
+      row(G.reg, 'Tantalum', tr('Tántalo caja B 10 V 100 µF', '100 µF 10 V case B tantalum'), 1, AE('1005002548657852'), T.polarized, ['CTANT']),
+      row(G.reg, 'IN, OUT', tr('Electrolítico bajo ESR 1000 µF 16 V (Ø10, paso 5)', '1000 µF 16 V low-ESR electrolytic (Ø10, 5 mm pitch)'), 2, AE('33030332216'), T.polarized, ['CIN', 'COUT']));
   }
   if (cfg.charger !== 'none') {
     const c = CHARGERS[cfg.charger];
@@ -258,27 +267,28 @@ export function buildBOM(cfg) {
   rows.push(
     row(G.power, V.cells.join(', '), tr('Portapilas 18650 SMD', 'SMD 18650 holder'), n),
     row(G.power, '—', tr('Batería Li-ion 18650', '18650 Li-ion cell'), n, 'https://www.nkon.nl/es/samsung-inr18650-35e-3400mah-8a.html', n > 1 ? tr('En paralelo.', 'In parallel.') : ''),
-    row(G.power, 'IC1', 'BMS 1S', 1, AE('1005009337321904')),
+    row(G.power, 'IC1', 'BMS 1S', 1, AE('1005009337321904'), '', ['BMS']),
     cfg.ver === 'v12m'
       ? row(G.power, 'F3', tr('Fusible SMD 1808', '1808 SMD fuse'), 1, null, 'Littelfuse 0452005.MRL (5 A)')
       : row(G.power, 'F3, F4', tr('Fusible SMD 1-3 A', '1-3 A SMD fuse'), 2, AE('1005002366334753'), tr('Uno por batería.', 'One per cell.')),
-    row(G.power, 'ON/OFF', T.onOff, 1, AE('1005005633418066')));
+    row(G.power, 'ON/OFF', T.onOff, 1, AE('1005005633418066'), '', ['SW']));
   if (cfg.wd) rows.push(
-    row(G.opt, 'ATtiny13A', 'ATtiny13A-PU (DIP-8)', 1, AE('1005010090899908'), tr('Hay que programarlo.', 'It must be programmed.')),
-    row(G.opt, 'HFD4/3', tr('Relé HFD4/3', 'HFD4/3 relay')),
-    row(G.opt, 'SI2312A', 'MOSFET SI2312 (SOT-23)'),
-    row(G.opt, '1N4148W', tr('Diodo 1N4148W', '1N4148W diode')),
-    row(G.opt, '100R', tr('Resistencia 1206 100 Ω', '1206 resistor 100 Ω'), 1, BUY.res1206),
-    row(G.opt, '10k', tr('Resistencia 1206 10 kΩ', '1206 resistor 10 kΩ'), 1, BUY.res1206));
+    row(G.opt, 'ATtiny13A', 'ATtiny13A-PU (DIP-8)', 1, AE('1005010090899908'), tr('Hay que programarlo.', 'It must be programmed.'), ['U_WD']),
+    row(G.opt, 'HFD4/3', tr('Relé HFD4/3', 'HFD4/3 relay'), 1, null, '', ['RELAY']),
+    row(G.opt, 'SI2312A', 'MOSFET SI2312 (SOT-23)', 1, null, '', ['QWD']),
+    row(G.opt, '1N4148W', tr('Diodo 1N4148W', '1N4148W diode'), 1, null, '', ['DIODE']),
+    row(G.opt, '100R', tr('Resistencia 1206 100 Ω', '1206 resistor 100 Ω'), 1, BUY.res1206, '', ['R100']),
+    row(G.opt, '10k', tr('Resistencia 1206 10 kΩ', '1206 resistor 10 kΩ'), 1, BUY.res1206, '', ['R10K']));
   if (cfg.gps) rows.push(
-    row(G.gps, '—', tr('Módulo GPS (NEO-6M o similar)', 'GPS module (NEO-6M or similar)'), 1, AE('1005008476063712')),
-    row(G.gps, 'SI2312A', tr('MOSFET SI2312 (SOT-23) del GPS', 'GPS SI2312 MOSFET (SOT-23)')),
-    row(G.gps, '10k', tr('Resistencia 1206 10 kΩ del GPS', 'GPS 1206 10 kΩ resistor'), 1, BUY.res1206));
-  if (cfg.sensor === 'bme280') rows.push(row(G.opt, 'BME280', 'BME280', 1, AE('1005008511564094')));
-  if (cfg.sensor === 'bme680') rows.push(row(G.opt, 'BME680', 'BME680', 1, AE('1005009656538037')));
-  if (cfg.sensor === 'aht20') rows.push(row(G.opt, 'AHT20', 'AHT20 + BMP280', 1, AE('1005010470729456')));
-  if (cfg.ina) rows.push(row(G.opt, 'INA219', 'INA219', 1, AE('1005005835269275')));
-  if (cfg.oled) rows.push(row(G.opt, 'OLED', tr('Pantalla OLED I²C 0,96" SSD1306', '0.96" SSD1306 I²C OLED'), 1, BUY.oled));
+    row(G.gps, 'GPS', tr('Módulo GPS ATGM336H', 'ATGM336H GPS module'), 1, BUY.gps),
+    row(G.gps, 'SI2312A', tr('MOSFET SI2312 (SOT-23) del GPS', 'GPS SI2312 MOSFET (SOT-23)'), 1, null, '', ['QGPS']),
+    row(G.gps, '10k', tr('Resistencia 1206 10 kΩ del GPS', 'GPS 1206 10 kΩ resistor'), 1, BUY.res1206, '', ['RGPS']));
+  if (cfg.sensor === 'bme280') rows.push(row(G.opt, 'BME280', 'BME280', 1, AE('1005008511564094'), '', ['BME']));
+  if (cfg.sensor === 'bme680') rows.push(row(G.opt, 'BME680', 'BME680', 1, AE('1005009656538037'), '', ['BME']));
+  if (cfg.sensor === 'aht20') rows.push(row(G.opt, 'AHT20', 'AHT20 + BMP280', 1, AE('1005010470729456'), '', ['AHT']));
+  if (cfg.ina) rows.push(row(G.opt, 'INA219', 'INA219', 1, AE('1005005835269275'), '', ['INA']));
+  if (cfg.oled) rows.push(row(G.opt, 'OLED', tr('Pantalla OLED I²C 0,96" SSD1306', '0.96" SSD1306 I²C OLED'), 1, BUY.oled),
+    row(G.opt, 'OLED', tr('Tira hembra de 4 pines 2,54 mm', '4-pin 2.54 mm female header'), 1, null, tr('Para pinchar y quitar la pantalla.', 'To plug and unplug the screen.')));
   if (cfg.serial) rows.push(row(G.opt, 'SERIAL', tr('Tira de 3 pines', '3-pin header')));
   return rows;
 }
@@ -301,7 +311,7 @@ function proMicroFlow(cfg) {
         `Slide the spacer off towards the long end. Push the assembly into the PCB with the USB-C ${usb} until the Pro Micro sits flush with the board, and solder every pin from the bottom side.`),
       warn: [T.scratch] }),
     st({ title: tr('Pro Micro · cortar el sobrante', 'Pro Micro · trim the excess'), targets: ['U5_PINS'], side: 'B', noDrop: true,
-      sets: { pinsThrough: false, pinsSoldered: false },
+      sets: { pinsTrimmed: true },
       text: tr('Corta con un alicate de corte las puntas de los pines que sobresalen por la cara de abajo, a ras de la soldadura.', 'Cut the pin tips sticking out of the bottom side flush with the solder using flush cutters.'),
       warn: [tr('Protege los ojos: las puntas salen disparadas.', 'Protect your eyes: the clipped tips fly off.')] }),
   ];
@@ -326,7 +336,7 @@ export function buildSteps(cfg) {
     text: tr('En el recuadro GPS, suelda el SI2312A y la resistencia de 10 kΩ.', 'In the GPS box, solder the SI2312A and the 10 kΩ resistor.') });
   if (is5V(cfg)) add({ title: tr('Tántalo 100 µF', '100 µF tantalum'), targets: ['CTANT'],
     text: tr('Suelda el tántalo en "Tantalum 100uF", junto a la radio.', 'Solder the tantalum on "Tantalum 100uF", next to the radio.'),
-    warn: [tr('Es polarizado: comprueba con el polímetro qué pad va a 5 V antes de soldarlo.', 'It is polarised: check with a multimeter which pad goes to 5 V before soldering.')] });
+    warn: [tr('Es polarizado: la banda (+) va hacia la barra de la serigrafía, a la izquierda. Al revés se quema.', 'It is polarised: the band (+) goes towards the bar on the silkscreen, on the left. It burns if reversed.')] });
   add({ title: tr('Condensador 100 nF', '100 nF capacitor'), targets: ['C100N'], text: tr('Suelda el condensador de 100 nF.', 'Solder the 100 nF capacitor.') });
   add({ title: tr('Botones', 'Buttons'), targets: ['RESET', 'BTN'], text: tr('Suelda los pulsadores RESET y BTN.', 'Solder the RESET and BTN buttons.') });
   if (!cfg.ina) add({ title: tr('Puente sin INA219', 'Link without INA219'), targets: ['INA_BR'],
@@ -363,10 +373,10 @@ export function buildSteps(cfg) {
   if (cfg.sensor !== 'none') add({ title: SENSORS[cfg.sensor], targets: [cfg.sensor === 'aht20' ? 'AHT' : 'BME'],
     text: tr('Suelda el sensor en su tira de pines, haciendo coincidir los nombres de la serigrafía.', 'Solder the sensor on its header, matching the silkscreen pin names.') });
   if (cfg.ina) add({ title: 'INA219', targets: ['INA'], text: tr('Suelda el módulo INA219 sobre su tira de 6 pines y sus bornes Vin+ y Vin−.', 'Solder the INA219 module on its 6-pin header and its Vin+ and Vin− holes.') });
-  if (cfg.oled) add({ title: tr('Pantalla OLED', 'OLED screen'), targets: ['OLED'], text: tr('Suelda la pantalla en OLED (GND, VCC, SCL, SDA).', 'Solder the screen on OLED (GND, VCC, SCL, SDA).') });
+  if (cfg.oled) add({ title: tr('Pantalla OLED', 'OLED screen'), targets: ['OLED'], text: tr('Suelda una tira hembra de 4 pines en OLED y pincha encima la pantalla (GND, VCC, SCL, SDA). Queda por encima del cargador.', 'Solder a 4-pin female header on OLED and plug the screen into it (GND, VCC, SCL, SDA). It sits above the charger.'),
+    tips: [tr('Así puedes ponerla sólo para configurar o diagnosticar y quitarla después.', 'This way you can fit it just for setup or diagnostics and remove it afterwards.')] });
   if (cfg.serial) add({ title: tr('Conector serie', 'Serial header'), targets: ['SERIAL'], text: tr('Suelda la tira SERIAL (GND, TX, RX). En la app: RX 8, TX 6, 115200, TEXTMSG.', 'Solder the SERIAL header (GND, TX, RX). In the app: RX 8, TX 6, 115200, TEXTMSG.') });
   add({ title: T.onOff, targets: ['SW'], text: tr('Suelda el interruptor ON/OFF.', 'Solder the ON/OFF switch.') });
-  // ---- cara de abajo ----
   // ---- cara de abajo (al final, antes de los portapilas) ----
   if (cfg.ver === 'v12m' && cfg.mcu === 'xiao') add({ title: tr('XIAO RADIO (cara de abajo)', 'XIAO RADIO (bottom side)'), side: 'B', targets: ['XRADIO'],
     text: tr('En XIAO RADIO, une el pad central con el del lado OTHER.', 'On XIAO RADIO, bridge the middle pad to the OTHER side.') });
@@ -375,8 +385,8 @@ export function buildSteps(cfg) {
   if (cfg.mcu === 'xiao') add({ title: tr('XIAO SWITCH (cara de abajo)', 'XIAO SWITCH (bottom side)'), side: 'B', targets: ['SWX1', 'SWX2'],
     text: cfg.xbus === 'i2c' ? tr('Puentea los dos selectores de 3 pads hacia el lado I2C.', 'Bridge both 3-pad selectors towards the I2C side.')
       : tr('Puentea los dos selectores de 3 pads hacia el lado GPS.', 'Bridge both 3-pad selectors towards the GPS side.'),
-    tips: [tr('El XIAO comparte pines entre GPS e I²C. Para usar los dos hace falta el firmware modificado del repositorio (pines D6 y D7).',
-      'The XIAO shares pins between GPS and I²C. Using both needs the modified firmware from the repository (pins D6 and D7).')] });
+    tips: [tr('El XIAO comparte pines entre GPS e I²C: sólo funciona el lado que puentees. No unas los dos.',
+      'The XIAO shares pins between GPS and I²C: only the side you bridge works. Do not bridge both.')] });
   add({ title: tr('Fusible y BMS (cara de abajo)', 'Fuse and BMS (bottom side)'), side: 'B', targets: [...V.fuses, 'BMS'],
     text: tr(`Suelda los fusibles (${fz}) y la BMS (B+, P+, P−, B−).`, `Solder the fuses (${fz}) and the BMS (B+, P+, P−, B−).`) });
   add({ title: tr('Portapilas', 'Battery holders'), targets: V.cells, text: tr('Suelda los portapilas con el + a la izquierda, como marca la serigrafía.', 'Solder the holders with + on the left, as the silkscreen shows.'),
