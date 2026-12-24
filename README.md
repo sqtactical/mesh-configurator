@@ -41,6 +41,8 @@ boards/<placa>/assets/      texturas de la PCB y pines (generados desde los Gerb
 tools/build-assets.js       Gerbers (EasyEDA o KiCad) → texturas PNG + JSON de pines y contorno
 tools/gerber-geo.js         lectura de pads, taladros y contorno de los Gerbers
 tools/check-boards.mjs      comprueba todas las placas y configuraciones (también en la CI de cada PR)
+tools/simulate.js           simula el montaje en el navegador y comprueba los modelos 3D y su orientación
+AGENTS.md                   flujo de trabajo y prompt para agentes de IA
 ```
 
 ## Probarlo en local

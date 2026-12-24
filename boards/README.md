@@ -41,3 +41,42 @@
 `targets` se colocan (animadas), `ghost` se ven transparentes como guía, `removes` desaparecen, `sets` activa flags que leen los modelos (p. ej. `trimmed`), `side: 'B'` gira la vista a la cara inferior y `side: 'S'` la pone casi de lado (para ver alturas).
 
 **Textos**: todo lo que ve el usuario (`label`, `name`, `desc`, `note`, `title`, `text`, `warn`, `tips`…) va como `tr('español', 'English')`, importado de `boards/common.js`. Si falta la traducción se muestra el español y `tools/check-boards.mjs` lo avisa.
+
+## Crear un módulo 3D nuevo
+
+Sólo si no está ya en [`js/models.js`](../js/models.js): si otra placa lo usa, reutiliza su `kind` y su `variant`.
+
+**1. Reúne los datos.** Medidas de la PCB del módulo (largo, ancho y alto total), posición de cada pad, qué señal lleva cada uno, y una foto por arriba. Lo mejor es la hoja de datos; si no la hay, la página del vendedor o medirlo. Di en el PR de dónde salen.
+
+**2. Elige dónde va:**
+
+| Módulo | Dónde | Cómo se usa en la placa |
+|---|---|---|
+| Radio | Una entrada en `RADIO_MODULES` | `kind: 'radio'`; se elige por el nombre: `test` tiene que casar con una línea de `text` (o de `label`) |
+| Boost o buck-boost | Una función en `BOOSTS` | `kind: 'boost', variant: '<nombre>'` |
+| Cargador o MPPT | Una función y su línea `if (p.variant === '…')` en `mppt` | `kind: 'mppt', variant: '<nombre>'` |
+| GPS | Una función y su línea `if` en `gps` | `kind: 'gps', variant: '<nombre>'` |
+| Otra cosa | Un método nuevo en `MODELS` (con dos espacios de sangría: así lo encuentra el comprobador) | `kind: '<nombre>'` |
+
+**3. Dibújalo.** Las coordenadas son mm, con el origen en el centro del módulo: `x` a la derecha, `y` hacia fuera de la placa y `z` hacia abajo en la foto (al revés que la Y de los Gerbers). Un regulador sencillo:
+
+```js
+// en BOOSTS · 20 × 10 mm, medidas de la hoja de datos
+miboost(parent, w, d, p, k, lift, t, pins) {
+  const pads = [[-9, -4, 'GND'], [-9, 4, 'BAT'], [9, -4, 'GND'], [9, 4, '5V']]; // [x, z, red]
+  const y = lift + t, g = mount(parent, pins, pads); // lo coloca y lo gira según pines y redes
+  rbox(g, 20, t, 10, 0.3, k.pcb(0x1f4fa6), 0, lift, 0); // PCB
+  tinPads(g, k, y, pads);
+  inductor(g, k, 0, y, 0, 5, 3, '4R7');
+  silk(g, k, 'OUT', 6, y, 0, 3);
+},
+```
+
+- Usa siempre `mount()` y pon la **red en los pads que la tengan**. El texto tiene que estar contenido en el nombre de la red de la placa (`'BAT'` casa con `BAT+`). Sin redes, un módulo simétrico puede quedar girado 180° sin que se note.
+- Ya hay ayudas para casi todo: `rbox`, `cyl`, `ic`, `smd`, `inductor`, `ecap`, `led`, `ipex`, `usbC`, `jst`, `silk` y los materiales de `k`.
+- Copia lo que permite reconocerlo: color de la PCB, piezas grandes, conectores y serigrafía. No hace falta cada resistencia.
+- No añadas ficheros GLB sin hablarlo antes: pesan y necesitan una licencia compatible.
+
+**4. Úsalo en la placa.** Añade la pieza en `VERSIONS`, la opción en `form()`, y también en `partsUsed()`, `buildBOM()` y `buildSteps()`. Si sirve para varias placas, sus datos van en `RADIOS` o `REGULATORS` de `boards/common.js`.
+
+**5. Compruébalo.** Pasa `tools/check-boards.mjs` y [el simulador](../CONTRIBUTING.md#5-comprueba-y-simula), y compara el modelo con la foto. Localiza el pin de alimentación en los dos sitios: es la forma más rápida de ver si está girado o en espejo.
