@@ -143,6 +143,24 @@ export const BOARDS = [
       ...(a.extras.includes('screen') ? { oled: 1 } : {}),
     }),
   },
+  {
+    id: 'keimesh',
+    name: 'KeiMesh',
+    author: { name: 'valzzu', url: 'https://github.com/valzzu' },
+    desc: tr('"Teléfono" LoRa con teclado T9 multitap, OLED de 1,3" y rueda de scroll: lee y escribe mensajes sin móvil.',
+      'LoRa "phone" with a multi-tap T9 keypad, a 1.3" OLED and a scroll wheel: read and write messages without a phone.'),
+    thumb: 'boards/keimesh/assets/v01_top.png',
+    load: () => import('./keimesh/board.js'),
+    spec: {
+      size: '39 × 101 mm', shape: tr('Alargada (teléfono T9)', 'Elongated (T9 phone)'), radios: 'Elecrow LR1262 (SX1262)',
+      b24: false, power: tr('LiPo 1S con protección (DW01A)', '1S LiPo with protection (DW01A)'), solar: false, gps: false, sensor: false,
+      screen: tr('OLED SH1106 1,3" + teclado T9', '1.3" SH1106 OLED + T9 keypad'), pm: tr('Con pines, abajo', 'On headers, bottom side'),
+      level: tr('Media con PCBA · alta a mano', 'Medium with PCBA · high by hand'), status: tr('V0.1 testeada', 'V0.1 tested'),
+      ideal: tr('Mensajería de bolsillo sin móvil', 'Pocket messaging without a phone'),
+    },
+    fit: { use: { fijo: 0, portatil: 3, bolsillo: 2, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { screen: true }, level: 2, tested: true },
+    preset: () => ({}),
+  },
 ];
 
 // Filas de la comparativa: [clave de spec, etiqueta]

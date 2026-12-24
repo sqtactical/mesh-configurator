@@ -22,6 +22,7 @@ La configuración va en la URL (`?board=scout&ver=v13&radio=…`), así se puede
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
 | AlbaPipe | V2.2 | [miguelleonmanzano/Albapipe-Meshtastic-Node](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 | Albatastic PRO | V1.2, V1.2 Mini 10×10 | [EmilioAL-Git/PCB-Albatastic-PRO](https://github.com/EmilioAL-Git/PCB-Albatastic-PRO) |
+| KeiMesh | V0.1 | [valzzu/meshtastic-pcbs](https://github.com/valzzu/meshtastic-pcbs/tree/main/KeiMesh) |
 
 ¿Quieres añadir tu placa? Mira [CONTRIBUTING.md](CONTRIBUTING.md): puedes proponerla con un issue o añadirla tú con un pull request partiendo de [la plantilla](boards/_template/board.js).
 
