@@ -27,9 +27,6 @@ const KEYS = [
   ['SW11', -7.112, -94.107, 'DEL'], ['SW12', 7.493, -94.107, '_0'], ['SW13', 20.828, -94.107, '#*@+'],
 ];
 const KEY_REFS = KEYS.map(k => k[0]);
-// pads del borde del LR1262 (los cuatro de masa del centro no se ven)
-const lrRow = y => [-2.667, -1.397, -0.127, 1.143, 2.413].map(x => [x, y]);
-const lrCol = x => [-3.429, -4.699, -5.969, -7.239, -8.509].map(y => [x, y]);
 
 const PARTS = {
   // cara de arriba: pasivos y semiconductores
@@ -50,8 +47,8 @@ const PARTS = {
   Q1: { kind: 'sot', rect: [18.69, -35.03, 21.69, -32.03], rot: 90, label: tr('Q1 · HJ8205 (MOSFET doble de la protección)', 'Q1 · HJ8205 (protection dual MOSFET)') },
   U5: { kind: 'sot', rect: [15.84, -32.57, 17.44, -29.67], label: tr('U5 · DW01A (protección de la batería)', 'U5 · DW01A (battery protection)') },
   U1: { kind: 'qfn', rect: [-2.01, -39.73, 0.99, -36.73], dot: [1, 1], label: tr('U1 · CH32V003F4U6 (controlador del teclado)', 'U1 · CH32V003F4U6 (keypad controller)') },
-  U8: { kind: 'radio', rect: [-5.627, -11.469, 5.373, -0.469], h: 2.2, pcb: 0x141517, shield: [0.07, 0.07, 0.93, 0.93], ipex: false, smdPins: true,
-    pins: [...lrRow(-0.669), ...lrRow(-11.269), ...lrCol(-5.427), ...lrCol(5.173)], text: ['ELECROW', 'LR1262', 'SX1262'], label: 'U8 · Elecrow LR1262 (SX1262)' },
+  U8: { kind: 'radio', rect: [-5.627, -11.469, 5.373, -0.469], h: 2.2, pcb: 0x141517, shield: [0.07, 0.07, 0.93, 0.93], ipex: false,
+    text: ['ELECROW', 'LR1262', 'SX1262'], label: 'U8 · Elecrow LR1262 (SX1262)' },
   J1: { kind: 'sjumper', rect: [14.6, -3.1, 17.05, -2.35], label: tr('J1 · alimentación del zumbador (BAT / VCC)', 'J1 · buzzer supply (BAT / VCC)') },
   BUZZER1: { kind: 'buzzer', rect: [14.919, -12.259, 22.419, -4.759], label: tr('BUZZER1 · zumbador 2,7 kHz (MLT-7525)', 'BUZZER1 · 2.7 kHz buzzer (MLT-7525)') },
   U4: { kind: 'button', rect: [7.617, -42.421, 10.417, -38.351], rot: 90, label: 'U4 · Reset' },
@@ -70,7 +67,9 @@ const PARTS = {
   U2_PINS: { kind: 'maleHeaders', rect: PM, side: 'B', keep: true, pinsFrom: 'U2', label: T.maleHeaders },
   U2_SPACER: { kind: 'spacer', rect: PM, side: 'B', keep: true, pinsFrom: 'U2', label: T.spacer },
   U2: { kind: 'promicro', rect: PM, side: 'B', keep: true, label: tr('U2 · nRF52840 Pro Micro (cara de abajo)', 'U2 · nRF52840 Pro Micro (bottom side)') },
-  BATT: { kind: 'lipo', rect: [-11.7, -99.0, 25.2, -45.0], side: 'B', rot: 90, h: 6, label: tr('Batería LiPo 1S (debajo del teclado)', '1S LiPo battery (under the keypad)') },
+  BATT: { kind: 'lipo', rect: [-11.7, -99.0, 25.2, -45.0], side: 'B', rot: 90, h: 6,
+    leads: { z: [13.68, 11.68], len: 6, y: 1.8 }, // hasta el conector BAT (+ en x = 20.43, − en 18.43)
+    label: tr('Batería LiPo 1S (debajo del teclado)', '1S LiPo battery (under the keypad)') },
 };
 
 // lo que trae montado el PCBA: el SMD pequeño, el LR1262 y el zumbador. Teclas, reset, rueda, SMA y JP1 se sueldan a mano.
@@ -149,8 +148,9 @@ export function buildBOM(cfg) {
       note: tr('La batería le entra por B+: tiene que ser la versión con B+ y B− junto al USB.', 'The battery feeds it through B+: it must be the version with B+ and B− next to the USB.') },
     { group: G.base, ref: 'U2', name: tr('Tiras de pines macho 2,54 mm (13 + 13 + 3)', '2.54 mm male header strips (13 + 13 + 3)'), qty: 3, link: null,
       note: tr('La de 3 es para los pines del extremo sin USB (la rueda de scroll).', 'The 3-pin one is for the pins at the end away from the USB (the scroll wheel).') },
-    { group: G.base, ref: 'U7', name: tr('OLED SH1106 1,3" I2C (128 × 64, 4 pines)', '1.3" I2C SH1106 OLED (128 × 64, 4 pins)'), qty: 1, link: null,
-      note: tr('Orden de pines de la PCB: SDA, SCL, VCC, GND. Hay módulos con VCC y GND al revés.', 'PCB pin order: SDA, SCL, VCC, GND. Some modules have VCC and GND swapped.') },
+    { group: G.base, ref: 'U7', name: tr('OLED SH1106 1,3" I2C (128 × 64, 4 pines)', '1.3" I2C SH1106 OLED (128 × 64, 4 pins)'), qty: 1, link: 'https://www.aliexpress.com/item/1005005261231785.html',
+      note: tr('El del enlace es el que usa la autora: sus pines son VCC, GND, SCK, SDA y hay que cruzar VCC y GND al montarlo (lo explica el paso de la pantalla). Uno con GND, VCC, SCL, SDA entra recto.',
+        'The linked one is what the designer uses: its pins are VCC, GND, SCK, SDA, so VCC and GND have to be crossed when fitting it (the screen step explains how). One with GND, VCC, SCL, SDA fits straight.') },
     { group: G.base, ref: 'R3', name: tr('Resistencia axial 1/4 W 1 MΩ', '1 MΩ 1/4 W axial resistor'), qty: 1, link: null, note: T.dividerNote },
     { group: G.base, ref: 'R4', name: tr('Resistencia axial 1/4 W 1,5 MΩ', '1.5 MΩ 1/4 W axial resistor'), qty: 1, link: null,
       note: tr('El firmware de la placa cuenta con este divisor.', 'The board\'s firmware expects this divider.') },
@@ -160,7 +160,7 @@ export function buildBOM(cfg) {
       note: tr('Plana, de unos 35 × 55 mm: va debajo del teclado, justo por debajo del divisor (R3/R4). Comprueba la polaridad del conector.', 'Flat, about 35 × 55 mm: it goes under the keypad, just below the divider (R3/R4). Check the connector polarity.') },
     { group: G.radio, ref: '—', name: tr('Antena SMA de la banda de tu región (868/915 MHz)', 'SMA antenna for your region\'s band (868/915 MHz)'), qty: 1, link: null, note: T.essential },
   );
-  rows.push({ group: KP, ref: 'J1', name: tr('Puente de estaño', 'Solder bridge'), qty: 1, link: null, note: tr('Elige la alimentación del zumbador.', 'Picks the buzzer supply.') });
+  rows.push({ group: G.base, ref: 'J1', name: tr('Puente de estaño', 'Solder bridge'), qty: 1, link: null, note: tr('Elige la alimentación del zumbador.', 'Picks the buzzer supply.') });
   if (cfg.prog) rows.push({ group: KP, ref: 'PROG', name: tr('Tira hembra 2,54 mm de 3 pines', '3-pin 2.54 mm female header'), qty: 1, link: null,
     note: tr('Opcional: para flashear el teclado con un WCH-LinkE.', 'Optional: to flash the keypad with a WCH-LinkE.') });
   return rows;
@@ -248,11 +248,15 @@ export function buildSteps(cfg) {
     text: tr('Pon cinta Kapton en la parte de atrás de la pantalla, encájala en sus 4 agujeros y suéldala por abajo. Deja que quede paralela a la placa, a unos 3 mm.',
       'Put Kapton tape on the back of the screen, fit it into its 4 holes and solder it from below. Keep it parallel to the board, about 3 mm above it.'),
     warn: [
-      tr('La PCB espera SDA, SCL, VCC, GND de izquierda a derecha (vista desde arriba). Muchos módulos de 1,3" traen GND y VCC cambiados: compruébalo antes de soldar.',
-        'The PCB expects SDA, SCL, VCC, GND from left to right (seen from the top). Many 1.3" modules have GND and VCC swapped: check yours before soldering.'),
+      tr('La PCB espera SDA, SCL, VCC, GND de izquierda a derecha (vista desde arriba). Muchos módulos de 1,3" traen VCC y GND al revés (VCC, GND, SCK, SDA): mira la serigrafía del tuyo antes de soldar. Soldado al revés, la pantalla recibe la tensión invertida.',
+        'The PCB expects SDA, SCL, VCC, GND from left to right (seen from the top). Many 1.3" modules have VCC and GND the other way round (VCC, GND, SCK, SDA): read your module\'s silkscreen before soldering. Fitted that way, the screen gets reversed polarity.'),
     ],
-    tips: [tr('Debajo quedan la radio, el zumbador y la rueda de scroll: la cinta evita cortos con la parte de atrás de la pantalla.',
-      'The radio, the buzzer and the scroll wheel sit underneath: the tape prevents shorts with the back of the screen.')] });
+    tips: [
+      tr('Si tu módulo tiene VCC y GND al revés (como el del enlace de la lista), crúzalos: dobla esos dos pines del cabezal para que cada uno entre en el agujero del otro y pon un trozo de termorretráctil en uno de ellos para que no se toquen. SDA y SCL van rectos.',
+        'If your module has VCC and GND the other way round (like the one linked in the BOM), cross them: bend those two header pins so each one goes into the other\'s hole, and put a piece of heatshrink on one of them so they cannot short. SDA and SCL go straight.'),
+      tr('Debajo quedan la radio, el zumbador y la rueda de scroll: la cinta evita cortos con la parte de atrás de la pantalla.',
+      'The radio, the buzzer and the scroll wheel sit underneath: the tape prevents shorts with the back of the screen.'),
+    ] });
   add({ title: tr('Firmware del teclado', 'Keypad firmware'),
     text: cfg.prog
       ? tr(`Antes que Meshtastic: el CH32V003 lleva su propio firmware (${KEYPAD_FW}). Con un WCH-LinkE en PROG: wlink flash keimesh-keypad.bin.`,

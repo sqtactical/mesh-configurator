@@ -893,14 +893,16 @@ export const MODELS = {
     for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.3, 0.3);
   },
 
-  // batería LiPo plana (pouch) con su BMS en el lado de los cables
+  // batería LiPo plana (pouch) con su BMS en el lado de los cables.
+  // p.leads: { z: [rojo, negro] (z local), len, y } para llevar los cables hasta el conector de la placa
   lipo(g, w, d, p, k) {
     const t = p.h || 6;
     rbox(g, w, t, d, 1.2, k.M(0xc7ccd3, { metalness: 0.6, roughness: 0.45 }), 0, 0.6, 0);
     const top = k.tex(labelTex(['LiPo 1S 3.7V', p.title || 'pouch'], { bg: '#d6dbe2', fg: '#4a5260', aspect: w / d, size: 0.14 }));
     lbox(g, w * 0.8, 0.02, d * 0.6, k.metal(), top, 0, 0.6 + t, 0);
     rbox(g, 6, 1.0, 22, 0.3, k.pcb(0x1f4fa6), -w / 2 + 3.5, 0.6 + t, 0); // BMS
-    for (const [c, dz] of [[0xc42020, -2], [0x111111, 2]]) box(g, 18, 0.9, 0.9, k.M(c, { roughness: 0.5 }), -w / 2 - 7, 0.6 + t + 0.2, dz);
+    const L = p.leads || {}, len = L.len ?? 18, ly = L.y ?? 0.6 + t + 0.2, [zr, zb] = L.z || [-2, 2];
+    for (const [c, dz] of [[0xc42020, zr], [0x111111, zb]]) box(g, len, 0.9, 0.9, k.M(c, { roughness: 0.5 }), -w / 2 + 2 - len / 2, ly, dz);
   },
 };
 
@@ -1163,8 +1165,14 @@ const RADIO_MODULES = [
   { test: /^LoRa(1121|2021)F33/, w: 39, d: 21, h: 3.3, pcb: 0x0b2a5c, shield: [-19.2, -9.2, 19.4, 9.2], cut: 'both', ipex: [[17.5, -8.0], [17.5, 8.0]], metal: true, art: nicerfArt, fg: '#75787c',
     pads: [[, 'GND', 'SCK', 'CS', 'BUSY', 'MOSI', 'MISO', 'NRST', 'DIO1'], [, 'GND', 'GND', 'GND', , 'GND', 'GND', 'GND', '5V']].flatMap((row, r) => Array.from(row, (net, i) => [15.72 - i * 3.93, r ? 10.5 : -10.5, net])) },
   // Elecrow LR1262 (CIL13262L, SX1262): 10 × 10 mm, almenas en los cuatro lados y pegatina blanca sobre el blindaje
+  // nets de cada lado con los nombres de la PCB de la KeiMesh (DI01 es DIO1; el último pad de la derecha es la antena)
   { test: /^LR1262/, w: 10, d: 10, h: 2.2, pcb: 0x141517, shield: [-4.8, -4.8, 4.8, 4.8], ipex: [], art: elecrowArt, bg: '#eef0ee', fg: '#2b2d30',
-    pads: [-2.54, -1.27, 0, 1.27, 2.54].flatMap(a => [[a, -5.3], [a, 5.3], [-5.3, a], [5.3, a]]) },
+    pads: [
+      ...['GND', 'GND', 'GND', 'GND', 'VCC'].map((net, i) => [-2.54 + i * 1.27, -5.3, net]),
+      ...['GND', 'RXEN', 'DI01', 'BUSY', 'RESET'].map((net, i) => [-2.54 + i * 1.27, 5.3, net]),
+      ...['VCC', 'NSS', 'SCK', 'MOSI', 'MISO'].map((net, i) => [-5.3, -2.54 + i * 1.27, net]),
+      ...['RXEN', 'GND', 'GND', 'GND', undefined].map((net, i) => [5.3, -2.54 + i * 1.27, net]),
+    ] },
   // Vollgo VG2392S240X0M3 (SX1281 + PA de 1 W, 5 V): 29,9 × 20,5 mm
   { test: /^VG239/, w: 29.9, d: 20.5, h: 3.2, pcb: 0x17181a, shield: [-13.8, -9.2, 14.6, 8.4], cut: 'vg', ipex: [[12.6, 6.4]], metal: true, art: vollgoArt, fg: '#6a6750',
     pads: ebytePads([12.3, 10.3, -2.3, -4.3, -6.3, -8.3, -10.3, -12.3], 10) },
