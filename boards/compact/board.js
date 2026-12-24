@@ -31,8 +31,8 @@ function hatParts(dx = 0, dy = 0) {
     HAT_C470: { kind: 'ecapSmd', rect: R([125.0, -97.4, 132.0, -90.2]), flip: true, elev: HAT_H, plus: 1, h: 7.7, label: `Hat · 470 µF (${UNDER})` },
     HAT_C3300: { kind: 'ecapLying', rect: R([132.3, -114.0, 145.3, -91.0]), flip: true, elev: HAT_H,
       pins: P([[136.5, -92], [141.5, -92]]), label: tr('Hat · 3300 µF (debajo, tumbado)', 'Hat · 3300 µF (underneath, lying flat)') },
-    HAT_BOOST: { kind: 'boost', variant: 'hw085', title: 'BOOST 5V', rect: R([149.24, -110.28, 163.73, -88.06]), flip: true, elev: HAT_H,
-      pins: P([[151.12, -90], [162, -90], [151.13, -108.36], [161.98, -108.35]]), label: `Hat · Boost 5 V (${UNDER})` },
+    HAT_BOOST: { kind: 'boost', variant: 'hw085', title: 'BOOST 5V', rect: R([153.35, -109.77, 163.34, -87.75]), flip: true, elev: HAT_H,
+      pins: P([[154.36, -90, 'GND'], [162, -90, '5V'], [154.36, -107.76, 'BAT'], [158.35, -107.76, 'GND']]), label: `Hat · Boost 5 V (${UNDER})` },
   };
 }
 
@@ -45,7 +45,7 @@ const pmStack = (rect, extra = {}) => ({
   U5: { kind: 'promicro', rect, side: 'B', rot: 180, label: tr('U5 · nRF52840 Pro Micro (cara de abajo)', 'U5 · nRF52840 Pro Micro (bottom side)'), ...extra },
 });
 const E22 = (rect, label = 'U1 · E22 / E22P') => ({ kind: 'radio', rect, h: 3.9, pcb: 0x1d5e3c, shield: [0.01, 0.06, 0.96, 0.94], label });
-const RA62 = (rect, label = 'U4 · HT-RA62') => ({ kind: 'radio', rect, h: 2.6, pcb: 0x1d1f22, shield: [0.06, 0.06, 0.94, 0.8], ipex: [6.5, 6.3], label });
+const RA62 = (rect, label = 'U4 · HT-RA62') => ({ kind: 'radio', rect, h: 2.6, pcb: 0x1d1f22, shield: [0.06, 0.06, 0.94, 0.8], ipex: [6.5, 6.3], facing: 2, label });
 
 const PARTS_V131 = {
   U1: E22([7.28, 3.31, 45.87, 27.6]),

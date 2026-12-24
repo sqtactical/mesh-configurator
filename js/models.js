@@ -169,6 +169,62 @@ function pinStub(g, k, x, z, top, bottom = 1.0) {
   return c;
 }
 
+// texto de serigrafía sobre fondo transparente (rot: giro antihorario visto desde arriba)
+function silk(g, k, text, x, y, z, L, H = 1.5, rot = 0, fg = '#e8eef8') {
+  const map = labelTex([text], { bg: 'rgba(0,0,0,0)', fg, aspect: L / H, size: 0.75 });
+  const m = add(g, new THREE.PlaneGeometry(L, H), k.M(0xffffff, { map, transparent: true, alphaTest: 0.3, roughness: 0.6 }), x, y + 0.015, z);
+  m.rotation.set(-Math.PI / 2, 0, rot);
+  return m;
+}
+
+// Coloca un módulo dibujado en sus propias coordenadas (las de su foto) sobre los pines de la placa.
+// pads: [[x, z, net?]] del módulo. Prueba los cuatro giros y se queda con el que mejor casa en posición y señal;
+// si empatan, gana p.facing (0-3 cuartos de vuelta). Devuelve el grupo donde dibujar.
+function mount(parent, pins, pads, facing = 0) {
+  const g = new THREE.Group(); parent.add(g);
+  const mid = (l, i) => (Math.min(...l.map(q => q[i])) + Math.max(...l.map(q => q[i]))) / 2;
+  const P = pins.map(q => [q.x, q.z, q.net]);
+  const named = pads.some(q => q[2]); // con señales en el módulo, cada pin debe caer en la suya
+  let best = null;
+  for (let r = 0; r < 4; r++) {
+    const c = [1, 0, -1, 0][r], n = [0, 1, 0, -1][r];
+    const T = pads.map(([x, z, net]) => [x * c + z * n, -x * n + z * c, net]);
+    const ox = P.length ? mid(P, 0) - mid(T, 0) : 0, oz = P.length ? mid(P, 1) - mid(T, 1) : 0;
+    let cost = r === facing ? 0 : 0.01;
+    for (const [x, z, net] of P) cost += Math.min(...T.map(([a, b, m]) => (a + ox - x) ** 2 + (b + oz - z) ** 2 + (named && net && !(m && net.includes(m)) ? 30 : 0)));
+    if (!best || cost < best.cost) best = { cost, r, ox, oz };
+  }
+  g.rotation.y = best.r * Math.PI / 2;
+  g.position.set(best.ox, 0, best.oz);
+  return g;
+}
+const tinPads = (g, k, y, pads, s = 2.2) => { for (const [x, z] of pads) box(g, s, 0.04, s, k.tin(), x, y, z); };
+
+// etiqueta blanca de los módulos de radio y GPS: modelo, marca y un código QR de adorno. cut: esquina sin blindaje
+function moduleTex(name, brand, lines, { aspect, bg = '#eceeef', fg = '#33363a', cut = null, big = 0.15 }) {
+  const key = JSON.stringify(['mod', name, brand, lines, aspect, bg, fg, cut, big]);
+  if (texCache.has(key)) return texCache.get(key);
+  const W = 1024, H = Math.round(W / aspect), c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d'), font = (w, px) => { x.font = `${w} ${px}px "Segoe UI", Arial, sans-serif`; };
+  x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textBaseline = 'middle';
+  font(600, H * big); x.fillText(name, W * 0.04, H * 0.15, W * (brand ? 0.62 : cut === 'tr' ? 0.94 - CUTS.tr[0] : 0.92));
+  if (brand) { x.textAlign = 'right'; font(800, H * big * 0.8); x.fillText(brand, W * 0.96, H * 0.15, W * 0.28); x.textAlign = 'left'; }
+  const right = cut === 'bl', q = H * 0.46, n = 21, u = q / n, qx = right ? W * 0.5 : W * 0.04, qy = H * 0.46;
+  const eye = (i, j) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => i >= a - 1 && i <= a + 7 && j >= b - 1 && j <= b + 7);
+  let seed = 7;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { seed = (seed * 1103515245 + 12345) % 2147483648; if (!eye(i, j) && seed / 2147483648 > 0.5) x.fillRect(qx + i * u, qy + j * u, u + 0.5, u + 0.5); }
+  for (const [a, b] of [[0, 0], [n - 7, 0], [0, n - 7]]) { x.lineWidth = u; x.strokeStyle = fg; x.strokeRect(qx + (a + 0.5) * u, qy + (b + 0.5) * u, 6 * u, 6 * u); x.fillRect(qx + (a + 2) * u, qy + (b + 2) * u, 3 * u, 3 * u); }
+  font(500, H * 0.085);
+  lines.forEach((l, i) => x.fillText(l, right ? W * 0.08 : qx + q + W * 0.03, H * (right ? 0.4 : 0.56) + i * H * 0.13, right ? W * 0.36 : W - q - W * 0.1));
+  if (cut) { const [cw, ch] = CUTS[cut]; x.clearRect(cut === 'bl' ? 0 : W * (1 - cw), cut === 'tr' ? 0 : H * (1 - ch), W * cw, H * ch); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  texCache.set(key, t);
+  return t;
+}
+const CUTS = { br: [0.18, 0.22], tr: [0.28, 0.33], bl: [0.3, 0.36] }; // fracción del blindaje que ocupa el hueco del IPEX
+
 // Tira macho estándar: corto 3 mm, separador 2.5 mm, largo 6 mm. Con el largo dentro de la PCB (1.6 mm)
 // y a ras por abajo, el separador queda a 4.4 mm de la placa y la punta a ~9.9 mm.
 const SPACER_Y = 6 - 1.6, HDR_TOP = SPACER_Y + 2.5 + 3;
@@ -314,15 +370,31 @@ export const MODELS = {
     const pivot = new THREE.Group(); pivot.position.set(xh, 0, zc); if (p.turn) pivot.rotation.y = Math.PI; g0.add(pivot);
     const g = new THREE.Group(); g.position.set(-xh, 0, -zc); pivot.add(g);
     const top = k.tex(labelTex([p.title || 'GY-BME280', p.pinText || 'VIN  GND  SCL  SDA'], { bg: '#5b2a8c', fg: '#e9dcf5', aspect: w / d, size: 0.13 }));
+    const hole = (x, z, r = 1.5) => { cyl(g, r + 0.5, 1.02, k.gold(), x, y - 0.01, z); cyl(g, r, 1.06, k.M(0x0f1412), x, y - 0.02, z); };
+    const sensor = (x, z, a, b) => { rbox(g, a, 0.9, b, 0.12, k.metal(), x, y + 1, z); cyl(g, 0.2, 0.92, k.M(0x111111), x + a * 0.22, y + 1, z - b * 0.22, 'y', 0.2, 12); };
     rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x5b2a8c), 0, y, 0);
+    if (/^AHT/.test(p.title || '')) {
+      // AHT20 + BMP280: los dos sensores en el lado opuesto a los pines y un taladro en cada borde
+      for (const s of [-1, 1]) hole(0.6, s * (d / 2 - 1.9), 0.95);
+      sensor(w / 2 - 1.9, -1.9, 3, 3); sensor(w / 2 - 1.6, 2.2, 2.0, 2.5);
+      for (const z of [-0.9, 0, 0.9]) smd(g, k, 0.6, y + 1, z, 1, 0.5, 0x2a2c30);
+      silk(g, k, 'AHT20+BMP280', -1.6, y + 1, 0, 7, 1.1, Math.PI / 2, '#e9dcf5');
+      return;
+    }
+    if (ctx.pins.length >= 6) {
+      // versión de 6 pines a 3,3 V: dos taladros en el lado opuesto y el sensor entre ellos
+      for (const s of [-1, 1]) hole(w / 2 - 2.7, s * (d / 2 - 2.8));
+      sensor(w / 2 - 3.4, 0, 2.5, 2.5);
+      for (const z of [-3.2, -1.1, 1.1, 3.2]) smd(g, k, 0.2, y + 1, z, 1.2, 0.6, z > 0 ? 0x2a2c30 : 0x7b5e3d);
+      silk(g, k, (p.title || 'BME/BMP280').replace('GY-', ''), -1.9, y + 1, 0, 6.5, 1.3, Math.PI / 2, '#e9dcf5');
+      return;
+    }
     lbox(g, w * 0.55, 0.01, d * 0.5, k.pcb(0x5b2a8c), top, 1.2, y + 1, d * 0.18);
-    rbox(g, 2.5, 0.9, 2.5, 0.15, k.metal(), 3.2, y + 1, -2.2);
-    cyl(g, 0.25, 0.92, k.M(0x111111), 3.6, y + 1, -2.6);
+    sensor(3.2, -2.2, 2.5, 2.5);
     smd(g, k, 0.5, y + 1, -3.0, 1, 0.5, 0x7b5e3d);
     smd(g, k, 0.5, y + 1, -1.6, 1, 0.5, 0x7b5e3d);
     ic(g, k, -1.5, y + 1, 1.6, 2.9, 1.6, 6, { h: 1 });
-    cyl(g, 1.6, 1.02, k.gold(), w / 2 - 2.2, y - 0.01, d / 2 - 2.2);
-    cyl(g, 1.0, 1.06, k.M(0x0f1412), w / 2 - 2.2, y - 0.02, d / 2 - 2.2);
+    hole(w / 2 - 2.2, d / 2 - 2.2, 1.0);
   },
 
   // XIAO nRF52840 soldado plano por las almenas, con el USB-C hacia -z
@@ -348,35 +420,20 @@ export const MODELS = {
   // ---- energía ----
   mppt(g, w, d, p, k, ctx) {
     const lift = p.lift ?? 1.6, t = 1.6, y = lift + t;
-    if (p.variant === 'sd30' && d > w) return sd30(g, w, d, k, lift, t, ctx.pins);
+    if (p.variant === 'sd30') return sd30(g, w, d, p, k, lift, t, ctx.pins);
     for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, lift + t + 0.5); cyl(g, 1.0, 0.7, k.tin(), q.x, y, q.z, 'y', 0.35, 14); }
     if (p.variant === 'cn3791') return cn3791(g, k, lift, t, ctx.pins);
     if (p.variant === 'cn3065') return cn3065(g, k, lift, t, ctx.pins);
     if (p.variant === 'sd05') return sd05(g, w, d, k, lift, t, ctx.pins);
+    if (p.variant === 'cn3795') return cn3795(g, w, d, p, k, lift, t, ctx.pins);
+    // cargador genérico
     const top = k.tex(labelTex([p.title || 'MPPT', 'IN+  IN−      OUT+  OUT−'], { bg: '#1f4fa6', fg: '#e8eef8', aspect: w / d, size: 0.1 }));
     rbox(g, w, t, d, 0.5, k.pcb(0x1f4fa6), 0, lift, 0);
     lbox(g, w * 0.98, 0.01, d * 0.98, k.pcb(0x1f4fa6), top, 0, y, 0);
-    if (p.variant === 'cn3795') {
-      inductor(g, k, 3, y, 0, 10, 5, '220');
-      ecap(g, k, -12, y, -2.5, 3.2, 7); ecap(g, k, 13.5, y, -2.5, 3.2, 7);
-      ic(g, k, -4.5, y, 3, 4.9, 3.9, 8, { rot: true });
-      box(g, 4.3, 2.1, 2.6, k.black(), 9.5, y, 4.5); box(g, 0.6, 2.12, 2.6, k.M(0xdddddd), 11.2, y, 4.5);
-      trimmer(g, k, -12, y, 4.2);
-      led(g, k, 7, y, -5.5, 0xff3322); led(g, k, 9, y, -5.5, 0x22ff55);
-    } else if (p.variant === 'sd30') {
-      inductor(g, k, -6, y, 0, 12, 6, '330');
-      ecap(g, k, 9, y, 4.5, 3.2, 7); ecap(g, k, 9, y, -4.5, 3.2, 7);
-      ic(g, k, 2, y, 0, 4.9, 3.9, 8, { rot: true });
-      trimmer(g, k, 15, y, 0);
-      box(g, 4.3, 2.1, 2.6, k.black(), -15, y, 5.5);
-      led(g, k, 15, y, -6.5, 0xff3322); led(g, k, 15, y, 6.5, 0x22ff55);
-    } else {
-      inductor(g, k, -4, y, -1, 10, 4.5, '100');
-      ecap(g, k, 8, y, -2.5, 3.2, 6.5);
-      ic(g, k, 3, y, 4.5, 4.9, 3.9, 8);
-      box(g, 4.3, 2.1, 2.6, k.black(), -9, y, 6); box(g, 0.6, 2.12, 2.6, k.M(0xdddddd), -7.3, y, 6);
-      led(g, k, 10, y, 4.5, 0xff3322);
-    }
+    inductor(g, k, -4, y, -1, 10, 4.5, '100');
+    ecap(g, k, 8, y, -2.5, 3.2, 6.5);
+    ic(g, k, 3, y, 4.5, 4.9, 3.9, 8);
+    led(g, k, 10, y, 4.5, 0xff3322);
   },
 
   boost(g, w, d, p, k, ctx) {
@@ -386,65 +443,45 @@ export const MODELS = {
       // pads SMD: el estaño sube desde la placa hasta el pad del módulo (más alto si va boca abajo)
       else box(g, 2.0, (p.flipped ? lift : 0) + t + 0.08, 2.0, k.tin(), q.x, p.flipped ? -0.02 : lift - 0.02, q.z);
     }
-    const col = p.variant === 'tps' ? 0x1b5d38 : 0x1f4fa6;
-    const css = '#' + col.toString(16).padStart(6, '0');
-    // boca abajo se ve la cara trasera del módulo (sin componentes)
-    const lines = p.flipped ? [p.title || '', '(cara trasera)'] : [p.title || ''];
-    const top = k.tex(labelTex(lines, { bg: css, fg: '#e6eef5', aspect: w / d, size: 0.12 }));
-    rbox(g, w, t, d, 0.4, k.pcb(col), 0, lift, 0);
-    lbox(g, w * 0.96, 0.01, d * 0.96, k.pcb(col), top, 0, y, 0);
-    if (p.variant === 'tps' && p.flipped) {
-      // componentes hacia la PCB, en el hueco bajo el módulo
-      const c = 0.02;
-      inductor(g, k, 0, c, -4, 4, lift - 0.05, '1R0');
-      ic(g, k, 0, c, 2, 2.0, 1.6, 10, { h: 0.8 });
-      smd(g, k, -2.5, c, 6, 2, 1.2, 0xa07c4f); smd(g, k, 2.5, c, 6, 2, 1.2, 0xa07c4f);
-      smd(g, k, -2.5, c, -9, 2, 1.2, 0xa07c4f); smd(g, k, 2.5, c, -9, 2, 1.2, 0xa07c4f);
-    } else if (p.variant === 'boost3a') {
-      inductor(g, k, 0, y, -3.5, 8, 4, '2R2');
-      ic(g, k, 0, y, 4, 2.9, 1.6, 6, { h: 1 });
-      ecap(g, k, -2.6, y, 7.5, 2.5, 5);
-      smd(g, k, 3, y, 7, 3.2, 1.6, 0xa07c4f);
-    } else if (p.variant === 'hw085') {
-      inductor(g, k, 0, y, -2, 5, 2.8, '4R7');
-      ic(g, k, 0, y, 3.5, 2.9, 1.6, 6, { h: 1 });
-      smd(g, k, -2.5, y, 6.5, 2, 1.2, 0xa07c4f, true); smd(g, k, 2.5, y, 6.5, 2, 1.2, 0xa07c4f, true);
-    } else if (d > 20) {
-      // módulo TPS63020 grande, componentes hacia arriba y el rótulo libre en el centro
-      inductor(g, k, 0, y, -5.4, 4.4, 2, '1R0');
-      ic(g, k, 0, y, 4.6, 3, 4, 14, { h: 0.9 });
-      for (const s of [-1, 1]) { smd(g, k, s * 5, y, -5.4, 2, 1.2, 0xa07c4f, true); smd(g, k, s * 5, y, 4.6, 2, 1.2, 0xa07c4f, true); }
-    } else {
-      // módulo pequeño (mini buck-boost / TPS del derecho)
-      rbox(g, 2.5, 1.2, 2.0, 0.2, k.M(0x2a2b2d), -1.2, y, 0.8);
-      rbox(g, 2.5, 0.8, 2.5, 0.1, k.black(), 1.6, y, -1.6);
-      smd(g, k, 1.6, y, 1.4, 1.6, 0.8, 0xa07c4f, true);
-    }
+    const draw = BOOSTS[p.variant];
+    if (draw) return draw(g, w, d, p, k, lift, t, ctx.pins);
+    // elevador genérico
+    const top = k.tex(labelTex([p.title || ''], { bg: '#1f4fa6', fg: '#e6eef5', aspect: w / d, size: 0.12 }));
+    rbox(g, w, t, d, 0.4, k.pcb(0x1f4fa6), 0, lift, 0);
+    lbox(g, w * 0.96, 0.01, d * 0.96, k.pcb(0x1f4fa6), top, 0, y, 0);
+    inductor(g, k, 0, y, -2, 5, 2.8, '4R7');
+    ic(g, k, 0, y, 3.5, 2.9, 1.6, 6, { h: 1 });
   },
 
-  bms(g, w, d, p, k, ctx) {
-    for (const q of ctx.pins) box(g, 2.2, 0.85, 1.8, k.tin(), q.x, -0.02, q.z);
-    rbox(g, w * 0.92, 0.8, d * 0.96, 0.3, k.pcb(0x1f4fa6), 0, 0, 0);
-    ic(g, k, 0, 0.8, -3, 2.9, 1.6, 6, { h: 1, rot: true });
-    ic(g, k, 0, 0.8, 4, 3.0, 4.4, 8, { h: 1, rot: true });
-    smd(g, k, 0, 0.8, -8, 1, 0.5, 0x7b5e3d, true);
+  // PCM 1S verde: pads B−, P−, P+, B+ por detrás; el MOSFET doble queda junto a B− (P− es la masa de la placa)
+  bms(g0, w, d, p, k, ctx) {
+    for (const q of ctx.pins) box(g0, 2.2, 0.85, 1.8, k.tin(), q.x, -0.02, q.z);
+    const L = Math.max(w, d) * 0.97, W = Math.min(w, d) * 0.92, t = 0.8, f = L / 40;
+    const e = L * 0.4, i = L * 0.11;
+    const g = mount(g0, ctx.pins, [[-e, 0, 'B-'], [-i, 0, 'GND'], [i, 0, 'P+'], [e, 0, 'B+']], d > w ? 1 : 0);
+    rbox(g, L, t, W, 0.2, k.pcb(0x0f6b45), 0, 0, 0);
+    for (const s of [-1, 1]) box(g, 5.6 * f, 0.12, W * 0.86, k.tin(), s * (L / 2 - 3.3 * f), t, 0);
+    const n = Math.min(1, W / 4.6);
+    ic(g, k, -8.6 * f, t, 0, 4.4 * f + 1.2, 3.0 * n, 8, { h: 1 });
+    ic(g, k, 5 * f, t, 0, 2.9, 1.6 * n, 6, { h: 1 });
+    smd(g, k, 1.4 * f, t, 0, 1.6 * n, 0.8, 0x1c1c1e, true); smd(g, k, 8.6 * f, t, 0, 1.6 * n, 0.8, 0xa07c4f, true); smd(g, k, 10.4 * f, t, 0, 1.6 * n, 0.8, 0x1c1c1e, true);
   },
 
+  // portapilas SMD de una 18650: marco de plástico abierto por abajo y contactos de latón en los extremos
   holder(g, w, d, p, k, ctx) {
-    const P = k.plastic();
-    for (const q of ctx.pins) box(g, 5.5, 0.5, 5.2, k.tin(), q.x, -0.05, q.z);
-    rbox(g, w * 0.94, 1.2, d * 0.92, 0.6, P, 0, 0, 0);
+    const P = k.plastic(), brass = k.M(0xc9a040, { metalness: 1, roughness: 0.32 });
+    for (const q of ctx.pins) box(g, 5.5, 0.4, 5.2, k.tin(), q.x, -0.05, q.z);
     for (const s of [-1, 1]) {
-      rbox(g, 1.6, 9, d * 0.84, 0.5, P, s * (w / 2 - 1.3), 0, 0); // laterales
-      rbox(g, w * 0.94, 16, 3.2, 0.6, P, 0, 0, s * (d / 2 - 1.6)); // extremos
-      box(g, 6, 3, 0.5, k.tin(), 0, 0, s * (d / 2 - 1.2)); // lengüeta
+      rbox(g, 2.6, 9, d * 0.9, 0.5, P, s * (w / 2 - 1.5), 0, 0);            // largueros
+      rbox(g, 5.2, 1.6, d * 0.9, 0.4, P, s * (w / 2 - 3), 0, 0);            // apoyo de la celda
+      rbox(g, w * 0.94, 11.5, 3.0, 0.6, P, 0, 0, s * (d / 2 - 1.6));        // extremos
+      box(g, 6.4, 0.5, 4.4, brass, 0, 0.35, s * (d / 2 + 0.2));             // patilla hacia el pad
+      box(g, 6.4, 9.6, 0.4, brass, 0, 0.4, s * (d / 2 - 3.4));              // contacto
+      const lip = box(g, 6.4, 0.4, 3.4, brass, 0, 11.5, s * (d / 2 - 1.8)); // abraza el extremo por arriba
+      const m = add(g, new THREE.SphereGeometry(1.7, 18, 12), brass, 0, 10.2, s * (d / 2 - 3.6)); m.scale.z = 0.5;
+      lip.castShadow = true;
     }
-    // contacto + (−z) plano, − (+z) muelle
-    box(g, 7, 7, 0.4, k.metal(), 0, 3, -(d / 2 - 3.4));
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(3 - i * 0.35, 0.28, 8, 24), k.metal());
-      m.position.set(0, 10.4, d / 2 - 3.6 - i * 0.9); g.add(m);
-    }
+    silk(g, k, '+', w / 2 - 1.5, 9, -d * 0.36, 2, 2.4, 0, '#8a8d92'); silk(g, k, '−', w / 2 - 1.5, 9, d * 0.36, 2, 2.4, 0, '#8a8d92');
     if (ctx.cfg.cells) {
       const wrap = labelTex(['18650  Li-ion  3.7V', '⊕  3000 mAh'], { bg: '#2367c9', fg: '#dfe9f7', aspect: 65 / 57.5, size: 0.085, rot: -Math.PI / 2 });
       wrap.wrapS = THREE.RepeatWrapping; wrap.offset.x = 0.5; // el texto, en la cara de arriba
@@ -459,6 +496,13 @@ export const MODELS = {
 
   // ---- radios ----
   radio(g, w, d, p, k, ctx) {
+    const names = p.text || (p.label || '').split(/[·/]/).map(x => x.trim());
+    const fam = RADIO_MODULES.find(m => names.some(n => m.test.test(n)));
+    if (fam) {
+      // sólo los pads del borde: bajo el módulo puede haber taladros o pads de otras piezas
+      const edge = ctx.pins.filter(q => !q.th && Math.min(w / 2 - Math.abs(q.x), d / 2 - Math.abs(q.z)) < 2);
+      return radioModule(g, k, fam, names.find(n => fam.test.test(n)), edge, p.facing);
+    }
     const t = 0.9;
     for (const q of ctx.pins) {
       // almenas (medio agujero dorado en el borde) + filete de estaño sobre el pad
@@ -475,7 +519,7 @@ export const MODELS = {
     rbox(g, sw, sh - 0.05, sd, 0.35, k.metal(), cx, t, cz);
     lbox(g, sw - 0.8, 0.05, sd - 0.8, k.metal(), top, cx, t + sh - 0.06, cz);
     const [ix, iz] = p.ipex || [w / 2 - 2.6, -d / 2 + 2.6];
-    ipex(g, k, ix, t, iz);
+    if (!names.includes('RA-01')) ipex(g, k, ix, t, iz); // el RA-01 no lleva conector
     if (p.extra === 'xtal') rbox(g, 2.5, 0.8, 2, 0.2, k.metal(), cx + sw / 2 + 2, t, cz);
   },
 
@@ -688,11 +732,16 @@ export const MODELS = {
     const xs = ctx.pins.map(q => q.x), zh = ctx.pins[0]?.z ?? 0;
     if (!p.noHdr) box(g, Math.max(...xs) - Math.min(...xs) + 2.54, 2.5, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
     for (const q of ctx.pins) { if (!p.noHdr) pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
-    const top = k.tex(labelTex(['ATGM336H', 'GPS / BDS'], { bg: '#1b2f6b', fg: '#dde5f7', aspect: 2, size: 0.25 }));
-    rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x1b2f6b), 0, y, 0);
-    rbox(g, 9.7, 2.0, 10.1, 0.4, k.metal(), 0, y + 1, -zh * 0.25);
-    lbox(g, 8.5, 0.02, 4, k.metal(), top, 0, y + 3.0, -zh * 0.25);
-    ipex(g, k, w / 2 - 2.5, y + 1, -zh * 0.75);
+    // placa negra con el ATGM336H a la vista; el IPEX y la pila de respaldo quedan por debajo
+    rbox(g, w * 0.96, 1.0, d * 0.96, 0.4, k.pcb(0x14171d), 0, y, 0);
+    const mz = -zh * 0.22;
+    box(g, 9.9, 0.7, 10.3, k.pcb(0x1d5e3c), 0, y + 1, mz);
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) box(g, 0.7, 0.72, 0.6, k.gold(), s * 4.8, y + 1, mz - 4.4 + i * 1.1);
+    rbox(g, 8.9, 1.7, 9.5, 0.3, k.metal(), 0, y + 1.7, mz);
+    const face = lbox(g, 8.3, 0.02, 8.9, k.metal(), k.tex(moduleTex('ATGM336H', '', ['GPS', 'BDS'], { aspect: 8.3 / 8.9 })), 0, y + 3.4, mz);
+    if (zh < 0) face.rotation.y = Math.PI;
+    for (const x of [-1.4, 0, 1.4]) smd(g, k, x * 1.6, y + 1, zh * 0.72, 1, 0.5, 0x7b5e3d, true);
+    ipex(g, k, w / 2 - 2.5, y - 1.6, mz);
   },
 
   // pantalla OLED 0,96" sobre tira de pines (los pines van en una columna en x = pin.x)
@@ -701,11 +750,19 @@ export const MODELS = {
     const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0]?.x ?? w / 2 - 1.3;
     box(g, 2.5, y, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, (Math.max(...zs) + Math.min(...zs)) / 2);
     for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.2); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
-    rbox(g, w, 1.0, d, 0.5, k.pcb(0x1a3d8f), 0, y, 0);
-    const scr = k.M(0x05070a, { roughness: 0.08, metalness: 0.2, emissive: 0x0a2a4a, emissiveIntensity: 0.5 });
-    const sx = (xh > 0 ? -1 : 1) * 2.2;
-    box(g, w - 6.5, 1.4, d - 2.5, k.M(0x101114, { roughness: 0.3 }), sx, y + 1, 0);
-    box(g, w - 9, 0.02, d - 9, scr, sx, y + 2.4, 0);
+    const e = xh > 0 ? 1 : -1, up = -e * Math.PI / 2; // los pines quedan en el borde de arriba de la pantalla
+    rbox(g, w, 1.0, d, 0.5, k.pcb(0x12406f), 0, y, 0);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      cyl(g, 1.9, 0.03, k.tin(), a * (w / 2 - 2.2), y + 1, b * (d / 2 - 2.2));
+      cyl(g, 1.2, 0.05, k.M(0x0a1420), a * (w / 2 - 2.2), y + 1, b * (d / 2 - 2.2));
+    }
+    silk(g, k, 'GND VCC SCL SDA', xh - e * 1.9, y + 1, (Math.max(...zs) + Math.min(...zs)) / 2, 10, 1.1, up);
+    const gx = -e * 0.4, glass = k.M(0x07080b, { roughness: 0.12, metalness: 0.2 });
+    box(g, 19.3, 1.5, d - 0.8, glass, gx, y + 1, 0);
+    box(g, 2.6, 0.35, 12, k.M(0x1b1712, { roughness: 0.5 }), gx - e * 10.9, y + 1, 0); // cable plano hacia la otra cara
+    box(g, 10.9, 0.02, 21.8, k.M(0x02050a, { roughness: 0.1, emissive: 0x06131f, emissiveIntensity: 0.6 }), gx + e * 2.2, y + 2.5, 0);
+    silk(g, k, 'Meshtastic', gx + e * 5.2, y + 2.53, 0, 17, 3, up, '#8fd8ff');
+    silk(g, k, 'LongFast', gx + e * 1.2, y + 2.53, 0, 19, 2, up, '#d6f1ff');
   },
 
   // batería LiPo plana (pouch) con su BMS en el lado de los cables
@@ -787,14 +844,20 @@ function cn3065(parent, k, lift, t, pins) {
   led(g, k, 6.4, y, 2.4, 0xff3322); led(g, k, 6.4, y, 4.0, 0x22ff55);
 }
 
-// SD30CRMA de pie (BAT arriba, VIN abajo), soldado sobre pads SMD. Posiciones medidas en la foto del módulo.
-function sd30(parent, w, d, k, lift, t, pins) {
-  for (const q of pins) box(parent, 2.6, lift + t + 0.1, 2.6, k.tin(), q.x, 0, q.z);
-  const g = new THREE.Group(); g.rotation.y = Math.PI / 2; parent.add(g); // aquí +x es el lado de la batería
-  const y = lift + t, pcb = k.pcb(0x17181b);
-  rbox(g, d, t, w, 0.4, pcb, 0, lift, 0);
-  const txt = (str, x, z) => lbox(g, 3.4, 0.01, 1.5, pcb, k.tex(labelTex([str], { bg: '#17181b', fg: '#e8eef8', aspect: 3.4 / 1.5, size: 0.75 })), x, y, z);
-  txt('VIN', -d / 2 + 2.6, -7.4); txt('GND', -d / 2 + 2.6, 7.4); txt('BAT', d / 2 - 2.4, -7.4); txt('GND', d / 2 - 2.4, 7.4);
+// SD30CRMA (45 × 19 mm): VIN a la izquierda y BAT a la derecha, positivos arriba. Posiciones medidas en su foto.
+function sd30(parent, w, d, p, k, lift, t, pins) {
+  const L = Math.max(w, d), W = Math.min(w, d), y = lift + t;
+  for (const q of pins) {
+    if (q.th) { pinStub(parent, k, q.x, q.z, y + 0.5); cyl(parent, 1.0, 0.7, k.tin(), q.x, y, q.z, 'y', 0.35, 14); }
+    else box(parent, 2.6, y + 0.1, 2.6, k.tin(), q.x, 0, q.z);
+  }
+  const pads = [[-20.3, -2.8, 'SOLAR'], [-20.3, 2.8, 'GND'], [20.3, -2.8, 'BAT'], [20.3, 2.8, 'GND']];
+  const g = mount(parent, pins, pads, d > w ? 1 : 0);
+  g.scale.z = Math.min(1, W / 18.2);
+  rbox(g, L, t, 18.2, 0.4, k.pcb(0x17181b), 0, lift, 0);
+  tinPads(g, k, y, pads);
+  silk(g, k, 'VIN', -L / 2 + 2.6, y, -7.2, 3.4); silk(g, k, 'GND', -L / 2 + 2.6, y, 7.2, 3.4);
+  silk(g, k, 'BAT', L / 2 - 2.4, y, -7.2, 3.4); silk(g, k, 'GND', L / 2 - 2.4, y, 7.2, 3.4);
   for (const x of [-11.3, 16]) { // electrolíticos verdes
     cyl(g, 3, 7.2, k.M(0x1f6a3a, { roughness: 0.4 }), x, y, -5.9);
     cyl(g, 2.8, 0.15, k.metal(), x, y + 7.2, -5.9);
@@ -804,9 +867,155 @@ function sd30(parent, w, d, k, lift, t, pins) {
   rbox(g, 4.4, 2.2, 5.0, 0.2, k.black(), 7.2, y, -5.4);                  // diodo
   box(g, 4.8, 10, 9.5, k.M(0x2a5fbf, { roughness: 0.5 }), 0, y, 3.6);     // potenciómetro multivuelta
   cyl(g, 1.1, 0.8, k.M(0xc9a24a, { metalness: 1, roughness: 0.3 }), 0, y + 10, 0.6);
-  rbox(g, 10, 4, 10, 0.8, k.M(0x8d8a84, { roughness: 0.6 }), 8.8, y, 3.6);
-  lbox(g, 7.4, 0.02, 7.4, k.metal(), k.tex(labelTex(['470'], { bg: '#8d8a84', fg: '#2c2b29', aspect: 1, size: 0.34 })), 8.8, y + 4, 3.6);
+  greyCoil(g, k, 8.8, y, 3.6, 10, 4, '470');
   led(g, k, -13.4, y, 1.2, 0xff3322); led(g, k, -13.4, y, 3.2, 0x22ff55);
+}
+
+// bobina blindada gris con su valor
+function greyCoil(g, k, x, y, z, s, h, label, rot = 0) {
+  rbox(g, s, h, s, Math.min(0.8, s * 0.1), k.M(0x8d8a84, { roughness: 0.6 }), x, y, z);
+  silk(g, k, label, x, y + h, z, s * 0.75, s * 0.4, rot, '#2c2b29');
+}
+// diodo SMA/SMB: cuerpo negro con banda y patillas; largo en x, banda en el lado s
+function smaDiode(g, k, x, y, z, L, W, s = 1, vert = false) {
+  const e = new THREE.Group(); e.position.set(x, 0, z); if (vert) e.rotation.y = -Math.PI / 2; g.add(e);
+  rbox(e, L, 1.9, W, 0.15, k.black(), 0, y, 0);
+  box(e, L * 0.12, 1.92, W * 1.01, k.M(0xb9bcc0), s * L * 0.36, y, 0);
+  for (const a of [-1, 1]) box(e, 1.0, 0.5, W * 0.6, k.tin(), a * (L / 2 + 0.3), y, 0);
+}
+
+// CN3795 MPPT 2 A (37 × 21 mm): PCB verde, BAT a la izquierda con los dos potenciómetros, VIN a la derecha
+function cn3795(parent, w, d, p, k, lift, t, pins) {
+  const pads = [];
+  for (const [e, a, b] of [[-1, 'GND', 'BAT'], [1, 'GND', 'SOLAR']]) for (const x of [16.5, 14]) { pads.push([e * x, -8.9, a]); pads.push([e * x, 8.9, b]); }
+  // sólo los pines con señal conocida deciden el giro: los de al lado son NC en algunas placas
+  const g = mount(parent, pins.map(q => (/^NET_/.test(q.net || '') ? { ...q, net: null } : q)), pads, d > w ? 3 : 0);
+  const y = lift + t;
+  rbox(g, 36.9, t, 20.8, 0.4, k.pcb(0x12693c), 0, lift, 0);
+  for (const e of [-1, 1]) for (const z of [-8.9, 8.9]) box(g, 5, 0.04, 2.2, k.tin(), e * 15.3, y, z);
+  silk(g, k, 'BAT−', -11, y, -8.9, 3.6); silk(g, k, 'BAT+', -10.8, y, 8.9, 3.6); silk(g, k, 'VIN−', 15.2, y, -6.9, 3.6); silk(g, k, 'VIN+', 15.2, y, 6.9, 3.6);
+  silk(g, k, 'MPPT CN3795-2A', 3.6, y, -9.3, 14, 1.3);
+  for (const z of [-5.6, -0.4]) { // potenciómetros VBAT y MPPT
+    box(g, 7, 6.6, 4.8, k.M(0x2456c4, { roughness: 0.5 }), -15.1, y, z);
+    cyl(g, 1.1, 0.5, k.M(0xd9c79a, { metalness: 1, roughness: 0.3 }), -12.9, y + 6.6, z + 0.9);
+  }
+  rbox(g, 3.2, 1.8, 2.6, 0.15, k.M(0xa07c4f), -14.6, y, 4.6);
+  box(g, 1.7, 0.6, 3.2, k.black(), -10.7, y, 4.5); for (const a of [-1, 1]) box(g, 1.7, 0.62, 0.6, k.tin(), -10.7, y, 4.5 + a * 1.6); // shunt R050
+  greyCoil(g, k, -2.5, y, 4.9, 10.2, 4.2, '100');
+  ic(g, k, 0.2, y, -5.6, 5.0, 3.9, 10);                                    // CN3795
+  ic(g, k, 8.6, y, 7.0, 4.6, 3.6, 8); ic(g, k, 15.4, y, 2.4, 4.6, 3.6, 8); // MOSFET
+  rbox(g, 1.7, 1.1, 2.9, 0.1, k.black(), 5.5, y, 1.6);
+  rbox(g, 2.8, 1.8, 3.0, 0.15, k.M(0xa07c4f), 9.4, y, 1.2);
+  for (const z of [-7.4, -5.6, -3.8]) { smd(g, k, -9.6, y, z, 1.6, 0.8, 0x1c1c1e); smd(g, k, -6.3, y, z, 1.6, 0.8, z < -7 ? 0xa07c4f : 0x1c1c1e); }
+  led(g, k, 12.4, y, -5.2, 0xfff2d8); silk(g, k, 'CHRG', 15.8, y, -5.1, 2.8, 1.1);
+}
+
+const BOOSTS = {
+  // HW-085 / MT3608 mini (22 × 11 mm): IN a la izquierda (− arriba), OUT a la derecha (+ arriba)
+  hw085(parent, w, d, p, k, lift, t, pins) {
+    const pads = [[-9.1, -0.1, 'GND'], [-9.1, 3.9, 'BAT'], [9.0, -4.0, '5V'], [9.0, 3.9, 'GND']], y = lift + t;
+    const g = mount(parent, pins, pads);
+    rbox(g, 21.8, t, 11, 0.3, k.pcb(0x141517), 0, lift, 0);
+    for (const [x, z] of pads) cyl(g, 1.35, 0.03, k.tin(), x, y, z);
+    silk(g, k, 'A', -9.7, y, -4.4, 1.2, 1.2); silk(g, k, 'B', -9.7, y, -2.8, 1.2, 1.2); silk(g, k, '→', -7.4, y, 1.9, 1.6, 1.4);
+    silk(g, k, '+', 6.9, y, -4.2, 1.2, 1.2); silk(g, k, '−', 6.9, y, 4.2, 1.2, 1.2);
+    for (const z of [-4.4, -2.8]) box(g, 1.7, 0.03, 0.8, k.tin(), -7.9, y, z);        // puentes de tensión A y B
+    for (const z of [-4.4, -3.1, -1.8]) smd(g, k, -4.7, y, z, 1.4, 0.7, 0x1c1c1e);
+    rbox(g, 1.6, 1.2, 3.1, 0.1, k.M(0xc79a3a), -5.7, y, 2.0);
+    ic(g, k, -2.9, y, 1.7, 2.9, 1.6, 6, { h: 1.1 });                                 // MT3608
+    cyl(g, 2.75, 2.9, k.M(0x232426, { roughness: 0.55 }), 1.8, y, 1.2, 'y', 2.75, 8); // bobina octogonal
+    cyl(g, 1.9, 0.1, k.M(0x3a3c40, { roughness: 0.4 }), 1.8, y + 2.9, 1.2); silk(g, k, '3R3', 1.8, y + 3.0, 1.2, 3.2, 1.5, Math.PI / 2, '#c9ccd1');
+    smaDiode(g, k, 2.2, y, -3.7, 4.2, 2.4, -1); silk(g, k, 'SS24', 2.5, y + 1.9, -3.7, 2.4, 1, 0, '#9a9ca0');
+    rbox(g, 2.3, 1.8, 3.3, 0.12, k.M(0xc79a3a), 6.0, y, 1.0);
+    led(g, k, 9.2, y, -1.4, 0xfff2d8);
+  },
+  // Boost 5 V 3 A (13,6 × 21 mm): OUT arriba, IN abajo con el + a la izquierda
+  boost3a(parent, w, d, p, k, lift, t, pins) {
+    const pads = [[-5.2, -9, '5V'], [5.2, -9, 'GND'], [-5.2, 9, 'BAT'], [5.2, 9, 'GND']], y = lift + t;
+    const g = mount(parent, pins, pads, 3);
+    rbox(g, 13.6, t, 21.1, 0.3, k.pcb(0x141a2c), 0, lift, 0);
+    for (const [x, z] of pads) { box(g, 3.0, 0.03, 2.9, k.tin(), x, y, z); }
+    for (const z of [-9.5, -7.6]) { rbox(g, 4.4, 1.6, 1.6, 0.1, k.M(0x7a5140), 0.6, y, z); for (const a of [-1, 1]) box(g, 0.7, 1.62, 1.62, k.tin(), 0.6 + a * 1.9, y, z); }
+    ic(g, k, 3.1, y, -2.3, 4.6, 3.6, 8);                                              // conversor
+    for (const x of [-5.1, -1.8]) { smaDiode(g, k, x, y, -1.7, 4.2, 2.5, -1, true); silk(g, k, 'SS54', x, y + 1.9, -1.3, 2.4, 1, Math.PI / 2, '#9a9ca0'); }
+    for (const x of [-4.7, -1.8]) smd(g, k, x, y, -5.5, 1.6, 0.8, 0x1c1c1e);
+    greyCoil(g, k, 0.1, y, 5.2, 6.3, 3, '2R2');
+    for (const a of [-1, 1]) box(g, 0.9, 1.2, 2.8, k.tin(), 0.1 + a * 3.5, y, 5.2);
+    smd(g, k, 5.9, y, 3.9, 1.6, 0.8, 0x1c1c1e, true); smd(g, k, 0.6, y, 9.6, 2.4, 1.1, 0x7a5140);
+    silk(g, k, 'L1', -5.6, y, 5.0, 1.8, 1.5, Math.PI / 2); silk(g, k, 'IN+', -2.6, y, 9.5, 2, 1.1, Math.PI / 2); silk(g, k, 'IN−', 3.2, y, 9.5, 2, 1.1, Math.PI / 2);
+  },
+  // Mini buck-boost TPS63802 (7,5 × 10,2 mm): IN arriba, OUT abajo, + a la izquierda
+  minibb(parent, w, d, p, k, lift, t, pins) {
+    const pads = [[-2.54, -3.8, 'BAT'], [2.54, -3.8, 'GND'], [-2.54, 3.8, 'BB_OUT'], [2.54, 3.8, 'GND']], y = lift + t;
+    const g = mount(parent, pins, pads);
+    rbox(g, 7.6, t, 10.2, 0.25, k.pcb(0x121314), 0, lift, 0);
+    for (const [x, z] of pads) cyl(g, 1.15, 0.03, k.gold(), x, y, z);
+    for (const z of [-4.1, -2.8, 2.8, 4.1]) { rbox(g, 1.9, 1.0, 1.0, 0.08, k.M(0xa58b62), 0.1, y, z); for (const a of [-1, 1]) box(g, 0.4, 1.02, 1.02, k.tin(), 0.1 + a * 0.8, y, z); }
+    box(g, 2.1, 0.8, 3.0, k.black(), 0.1, y, 0);                                      // TPS63802
+    for (const a of [-1, 1]) for (let i = 0; i < 5; i++) box(g, 0.25, 0.1, 0.25, k.gold(), 0.1 + a * 1.15, y, -1.2 + i * 0.6);
+    rbox(g, 1.7, 1.2, 2.8, 0.1, k.M(0x8f9296, { metalness: 0.4, roughness: 0.5 }), 2.5, y, 0);
+    for (const z of [-1.2, -0.3, 0.6, 1.5]) smd(g, k, -2.4, y, z, 1.0, 0.5, z > 1 ? 0xa07c4f : 0x1c1c1e);
+    silk(g, k, '+', -2.6, y, -2.2, 0.9, 0.9); silk(g, k, '−', 2.6, y, -2.2, 0.9, 0.9); silk(g, k, '+', -2.6, y, 2.3, 0.9, 0.9); silk(g, k, '−', 2.6, y, 2.3, 0.9, 0.9);
+  },
+  // TPS63020 / XL63020 (17,5 × 26,5 mm): OUT arriba, VIN abajo, GND a la izquierda. p.flipped: boca abajo (se ve la espalda)
+  tps(parent, w, d, p, k, lift, t, pins) {
+    const f = p.flipped ? -1 : 1, sx = Math.min(1, Math.min(w, d) / 17.5), y = lift + t;
+    const pads = [];
+    for (const [z, o] of [[-11.75, 'BB_OUT'], [11.75, 'BAT']]) for (const x of [7.25, 4.7]) { pads.push([-f * x * sx, z, 'GND']); pads.push([f * x * sx, z, o]); }
+    const g = mount(parent, pins, pads);
+    rbox(g, 17.5 * sx, t, 26.5, 0.3, k.pcb(0x17181b), 0, lift, 0);
+    tinPads(g, k, y, pads, 1.7);
+    if (p.flipped) {
+      silk(g, k, 'V1.0', 0, y, -4.5, 6, 2.2); silk(g, k, 'BUCK-BOOST', 0, y, 4, 10 * sx + 1, 1.5); silk(g, k, '↑', 0, y, 0, 4, 4.5);
+      silk(g, k, 'OUT', -6 * sx, y, -9.4, 3); silk(g, k, 'GND', 6 * sx, y, -9.4, 3); silk(g, k, 'VIN', -6 * sx, y, 9.4, 3); silk(g, k, 'GND', 6 * sx, y, 9.4, 3);
+      // los componentes miran a la PCB, en el hueco bajo el módulo
+      rbox(g, 6.4 * sx, lift - 0.05, 6.4, 0.2, k.M(0x8d8a84, { roughness: 0.6 }), 5 * sx, 0.02, 4);
+      for (const z of [-6.9, -4.9, -3, -1.1]) box(g, 3.4, 0.9, 1.4, k.M(0xa07c4f), 0, lift - 0.9, z);
+      return;
+    }
+    silk(g, k, 'GND', -2.8 * sx, y, -11.8, 2.8, 1.3); silk(g, k, 'OUT', 1.8 * sx, y, -11.8, 2.8, 1.3); silk(g, k, 'GND', -2.6 * sx, y, 11.6, 2.8, 1.3); silk(g, k, 'VIN', 2.4 * sx, y, 11.6, 2.8, 1.3);
+    silk(g, k, 'TPS63020', -6.1 * sx, y, -5.6, 8.6, 1.4, Math.PI / 2); silk(g, k, 'BUCK-BOOST', -4.3 * sx, y, -5.6, 8.6, 1.3, Math.PI / 2);
+    [-6.9, -4.95, -3, -1.05].forEach((z, i) => { rbox(g, 3.4, 1.6, 1.5, 0.08, k.M(i % 2 ? 0xc79a3a : 0x8a6248), -0.1, y, z); for (const a of [-1, 1]) box(g, 0.5, 1.62, 1.52, k.tin(), -0.1 + a * 1.5, y, z); });
+    greyCoil(g, k, -4.8 * sx, y, 4, 6.4 * Math.max(sx, 0.8), 3, '1R5', Math.PI / 2);
+    box(g, 3.6, 0.8, 3.0, k.black(), 2.2, y, 2.9);
+    for (const a of [-1, 1]) for (let i = 0; i < 5; i++) box(g, 0.3, 0.1, 0.35, k.tin(), 1.0 + i * 0.6, y, 2.9 + a * 1.65);
+    for (const [z, s] of [[-6.4, '5V'], [-4.2, '4V2'], [-2, '3V3'], [5.7, 'EN'], [8.6, 'PS']]) { box(g, 1.2, 0.03, 1.4, k.tin(), 7.8 * sx, y, z); silk(g, k, s, 5.6 * sx, y, z, 2.2, 1.2); }
+    for (const z of [7.2, 8.7]) smd(g, k, 0.8, y, z, 1.6, 0.8, 0xc79a3a);
+  },
+};
+
+// Módulos de radio dibujados como en su foto: pads [x, z, net?], blindaje con un hueco en la esquina del IPEX
+const ebytePads = (xs, h) => xs.flatMap(x => [[x, -h], [x, h]]);
+const RADIO_MODULES = [
+  { test: /^E22/, w: 38.5, d: 24, h: 3.9, pcb: 0x1d5e3c, shield: [-18.6, -11.1, 18.6, 11.1], cut: 'br', ipex: [[15.4, 8.8]], brand: 'EBYTE',
+    pads: ebytePads([13.2, 10.7, 8.1, 0.5, -2, -4.6, -7.1, -9.6, -12.2, -14.7, -17.3], 11.7) },
+  { test: /^E80/, w: 26, d: 16, h: 3.0, pcb: 0x1d6b3c, shield: [-12.5, -7.4, 7.4, 7.4], ipex: [[10.1, -5], [10.1, 5]], brand: 'EBYTE', silk: [['Sub-G', 10.1, -1.6], ['2.4G', 10.1, 1.6]],
+    pads: ebytePads([11.3, 10, 8.8, -2.4, -3.7, -4.9, -6.2, -7.5, -8.8, -10, -11.3], 8) },
+  { test: /^E28/, w: 20, d: 16, h: 2.8, pcb: 0xa5181c, shield: [-9.3, -7.3, 9.3, 7.3], cut: 'tr', ipex: [[7, -5.1]], brand: '',
+    pads: ebytePads([-7.3, -6.1, -4.8, -3.5, -2.2, -1, 0.3, 1.6], 8) },
+  { test: /^HT-RA62/, w: 17, d: 16.4, h: 2.6, pcb: 0x141517, shield: [-7.9, -7.4, 7.9, 7.4], cut: 'bl', ipex: [[-5.7, 4.9]], brand: '', metal: true,
+    pads: [...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, 7.7, [, 'GND', '3V3', 'NRST'][i]]), ...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, -7.8, i === 0 || i === 7 ? 'GND' : undefined])] },
+];
+function radioModule(parent, k, m, name, pins, facing) {
+  const t = 0.9, g = mount(parent, pins, m.pads, facing);
+  for (const q of pins) box(parent, 0.85, 0.35, 0.85, k.tin(), q.x, 0, q.z);
+  rbox(g, m.w, t, m.d, 0.15, k.pcb(m.pcb), 0, 0, 0);
+  for (const [x, z] of m.pads) box(g, 0.9, t + 0.03, 0.8, k.gold(), x, 0, Math.sign(z) * (m.d / 2 - 0.35));
+  const [x0, z0, x1, z1] = m.shield, W = x1 - x0, D = z1 - z0, sh = m.h - t;
+  const part = (a0, b0, a1, b1) => rbox(g, a1 - a0, sh, b1 - b0, 0.25, m.metal ? k.metal() : k.M(0xdfe2e4, { metalness: 0.35, roughness: 0.4 }), (a0 + a1) / 2, t, (b0 + b1) / 2);
+  if (m.cut) {
+    const [cw, ch] = CUTS[m.cut], left = m.cut === 'bl', xc = left ? x0 + W * cw : x1 - W * cw, top = m.cut === 'tr';
+    if (left) part(xc, z0, x1, z1); else part(x0, z0, xc, z1);
+    const [a, b] = left ? [x0, xc + 0.6] : [xc - 0.6, x1];
+    if (top) part(a, z0 + D * ch, b, z1); else part(a, z0, b, z1 - D * ch);
+  } else part(x0, z0, x1, z1);
+  const map = m.metal
+    ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: '#c9ccd1', fg: '#2e3136', cut: m.cut, big: 0.17 })
+    : moduleTex(name, m.brand, ['Manufacturer:', 'EBYTE', 'SN: XXXXXXXX'], { aspect: W / D, cut: m.cut });
+  const face = add(g, new THREE.PlaneGeometry(W - 0.5, D - 0.5), k.M(0xffffff, { map, transparent: true, alphaTest: 0.5, metalness: m.metal ? 0.8 : 0.1, roughness: m.metal ? 0.38 : 0.5 }), (x0 + x1) / 2, m.h + 0.02, (z0 + z1) / 2);
+  face.rotation.x = -Math.PI / 2;
+  for (const [x, z] of m.ipex) ipex(g, k, x, t, z);
+  for (const [text, x, z] of m.silk || []) silk(g, k, text, x, t, z, 4, 1.3);
 }
 
 // SD05CRMA: 10 × 18,7 mm, CN3168 en SO-8, LEDs en un extremo y los cuatro pads cuadrados en el otro
