@@ -201,29 +201,39 @@ function mount(parent, pins, pads, facing = 0) {
 const tinPads = (g, k, y, pads, s = 2.2) => { for (const [x, z] of pads) box(g, s, 0.04, s, k.tin(), x, y, z); };
 
 // etiqueta blanca de los módulos de radio y GPS: modelo, marca y un código QR de adorno. cut: esquina sin blindaje
-function moduleTex(name, brand, lines, { aspect, bg = '#eceeef', fg = '#33363a', cut = null, big = 0.15 }) {
+function moduleTex(name, brand, lines, { aspect, bg = '#eceeef', fg = '#33363a', cut = null, big = 0.15, art = null }) {
   const key = JSON.stringify(['mod', name, brand, lines, aspect, bg, fg, cut, big]);
   if (texCache.has(key)) return texCache.get(key);
   const W = 1024, H = Math.round(W / aspect), c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d'), font = (w, px) => { x.font = `${w} ${px}px "Segoe UI", Arial, sans-serif`; };
   x.fillStyle = bg; x.fillRect(0, 0, W, H); x.fillStyle = fg; x.textBaseline = 'middle';
+  const qr = (qx, qy, q) => {
+    const n = 21, u = q / n;
+    const eye = (i, j) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => i >= a - 1 && i <= a + 7 && j >= b - 1 && j <= b + 7);
+    let seed = 7;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { seed = (seed * 1103515245 + 12345) % 2147483648; if (!eye(i, j) && seed / 2147483648 > 0.5) x.fillRect(qx + i * u, qy + j * u, u + 0.5, u + 0.5); }
+    for (const [a, b] of [[0, 0], [n - 7, 0], [0, n - 7]]) { x.lineWidth = u; x.strokeStyle = fg; x.strokeRect(qx + (a + 0.5) * u, qy + (b + 0.5) * u, 6 * u, 6 * u); x.fillRect(qx + (a + 2) * u, qy + (b + 2) * u, 3 * u, 3 * u); }
+  };
+  if (art) art(x, W, H, name, font, qr); else {
   font(600, H * big); x.fillText(name, W * 0.04, H * 0.15, W * (brand ? 0.62 : cut === 'tr' ? 0.94 - CUTS.tr[0] : 0.92));
   if (brand) { x.textAlign = 'right'; font(800, H * big * 0.8); x.fillText(brand, W * 0.96, H * 0.15, W * 0.28); x.textAlign = 'left'; }
-  const right = cut === 'bl', q = H * 0.46, n = 21, u = q / n, qx = right ? W * 0.5 : W * 0.04, qy = H * 0.46;
-  const eye = (i, j) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => i >= a - 1 && i <= a + 7 && j >= b - 1 && j <= b + 7);
-  let seed = 7;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { seed = (seed * 1103515245 + 12345) % 2147483648; if (!eye(i, j) && seed / 2147483648 > 0.5) x.fillRect(qx + i * u, qy + j * u, u + 0.5, u + 0.5); }
-  for (const [a, b] of [[0, 0], [n - 7, 0], [0, n - 7]]) { x.lineWidth = u; x.strokeStyle = fg; x.strokeRect(qx + (a + 0.5) * u, qy + (b + 0.5) * u, 6 * u, 6 * u); x.fillRect(qx + (a + 2) * u, qy + (b + 2) * u, 3 * u, 3 * u); }
+  const right = cut === 'bl', q = H * 0.46, qx = right ? W * 0.5 : W * 0.04, qy = H * 0.46;
+  qr(qx, qy, q);
   font(500, H * 0.085);
   lines.forEach((l, i) => x.fillText(l, right ? W * 0.08 : qx + q + W * 0.03, H * (right ? 0.4 : 0.56) + i * H * 0.13, right ? W * 0.36 : W - q - W * 0.1));
-  if (cut) { const [cw, ch] = CUTS[cut]; x.clearRect(cut === 'bl' ? 0 : W * (1 - cw), cut === 'tr' ? 0 : H * (1 - ch), W * cw, H * ch); }
+  }
+  if (cut) {
+    const [cw, ch] = CUTS[cut], cx = cut === 'bl' ? 0 : W * (1 - cw);
+    if (cut !== 'tr') x.clearRect(cx, H * (1 - ch), W * cw, H * ch);
+    if (cut === 'tr' || cut === 'both') x.clearRect(cx, 0, W * cw, H * ch);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   texCache.set(key, t);
   return t;
 }
-const CUTS = { br: [0.18, 0.22], tr: [0.28, 0.33], bl: [0.3, 0.36] }; // fracción del blindaje que ocupa el hueco del IPEX
+const CUTS = { br: [0.18, 0.22], tr: [0.28, 0.33], bl: [0.3, 0.36], vg: [0.16, 0.27], both: [0.1, 0.185] }; // fracción del blindaje que ocupa el hueco del IPEX
 
 // Tira macho estándar: corto 3 mm, separador 2.5 mm, largo 6 mm. Con el largo dentro de la PCB (1.6 mm)
 // y a ras por abajo, el separador queda a 4.4 mm de la placa y la punta a ~9.9 mm.
@@ -984,6 +994,20 @@ const BOOSTS = {
   },
 };
 
+// grabado láser de los blindajes de G-NiceRF y Vollgo
+function nicerfArt(x, W, H, name, font) {
+  x.textAlign = 'center';
+  font(700, H * 0.17); x.fillText(name, W * 0.5, H * 0.41, W * 0.8);
+  x.font = `700 ${H * 0.16}px "Times New Roman", serif`; x.fillText('G-NiceRF', W * 0.48, H * 0.66);
+  font(500, H * 0.08); x.fillText('®', W * 0.685, H * 0.6);
+}
+function vollgoArt(x, W, H, name, font, qr) {
+  font(500, H * 0.105); x.fillText('VOLLGO®', W * 0.05, H * 0.13);
+  font(600, H * 0.14); x.fillText(name, W * 0.23, H * 0.32, W * 0.72);
+  font(500, H * 0.09); x.fillText('ISM: 2.4GHz', W * 0.62, H * 0.48); x.fillText('Made in China', W * 0.6, H * 0.6);
+  qr(W * 0.05, H * 0.62, H * 0.32);
+}
+
 // Módulos de radio dibujados como en su foto: pads [x, z, net?], blindaje con un hueco en la esquina del IPEX
 const ebytePads = (xs, h) => xs.flatMap(x => [[x, -h], [x, h]]);
 const RADIO_MODULES = [
@@ -995,6 +1019,12 @@ const RADIO_MODULES = [
     pads: ebytePads([-7.3, -6.1, -4.8, -3.5, -2.2, -1, 0.3, 1.6], 8) },
   { test: /^HT-RA62/, w: 17, d: 16.4, h: 2.6, pcb: 0x141517, shield: [-7.9, -7.4, 7.9, 7.4], cut: 'bl', ipex: [[-5.7, 4.9]], brand: '', metal: true,
     pads: [...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, 7.7, [, 'GND', '3V3', 'NRST'][i]]), ...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, -7.8, i === 0 || i === 7 ? 'GND' : undefined])] },
+  // G-NiceRF LoRa1121F33-2G4 / LoRa2021F33-2G4: 39 × 21 mm, dos IPEX en un extremo
+  { test: /^LoRa(1121|2021)F33/, w: 39, d: 21, h: 3.3, pcb: 0x0b2a5c, shield: [-19.2, -9.2, 19.4, 9.2], cut: 'both', ipex: [[17.5, -8.0], [17.5, 8.0]], metal: true, art: nicerfArt, fg: '#75787c',
+    pads: [[, 'GND', 'SCK', 'CS', 'BUSY', 'MOSI', 'MISO', 'NRST', 'DIO1'], [, 'GND', 'GND', 'GND', , 'GND', 'GND', 'GND', '5V']].flatMap((row, r) => Array.from(row, (net, i) => [15.72 - i * 3.93, r ? 10.5 : -10.5, net])) },
+  // Vollgo VG2392S240X0M3 (SX1281 + PA de 1 W, 5 V): 29,9 × 20,5 mm
+  { test: /^VG239/, w: 29.9, d: 20.5, h: 3.2, pcb: 0x17181a, shield: [-13.8, -9.2, 14.6, 8.4], cut: 'vg', ipex: [[12.6, 6.4]], metal: true, art: vollgoArt, fg: '#6a6750',
+    pads: ebytePads([12.3, 10.3, -2.3, -4.3, -6.3, -8.3, -10.3, -12.3], 10) },
 ];
 function radioModule(parent, k, m, name, pins, facing) {
   const t = 0.9, g = mount(parent, pins, m.pads, facing);
@@ -1006,11 +1036,12 @@ function radioModule(parent, k, m, name, pins, facing) {
   if (m.cut) {
     const [cw, ch] = CUTS[m.cut], left = m.cut === 'bl', xc = left ? x0 + W * cw : x1 - W * cw, top = m.cut === 'tr';
     if (left) part(xc, z0, x1, z1); else part(x0, z0, xc, z1);
+    const zt = z0 + D * ch, zb = z1 - D * ch;
     const [a, b] = left ? [x0, xc + 0.6] : [xc - 0.6, x1];
-    if (top) part(a, z0 + D * ch, b, z1); else part(a, z0, b, z1 - D * ch);
+    if (top) part(a, zt, b, z1); else part(a, m.cut === 'both' ? zt : z0, b, zb);
   } else part(x0, z0, x1, z1);
   const map = m.metal
-    ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: '#c9ccd1', fg: '#2e3136', cut: m.cut, big: 0.17 })
+    ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: '#c9ccd1', fg: m.fg || '#2e3136', cut: m.cut, big: 0.17, art: m.art })
     : moduleTex(name, m.brand, ['Manufacturer:', 'EBYTE', 'SN: XXXXXXXX'], { aspect: W / D, cut: m.cut });
   const face = add(g, new THREE.PlaneGeometry(W - 0.5, D - 0.5), k.M(0xffffff, { map, transparent: true, alphaTest: 0.5, metalness: m.metal ? 0.8 : 0.1, roughness: m.metal ? 0.38 : 0.5 }), (x0 + x1) / 2, m.h + 0.02, (z0 + z1) / 2);
   face.rotation.x = -Math.PI / 2;
