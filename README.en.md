@@ -42,6 +42,8 @@ boards/<board>/assets/      PCB textures and pins (generated from the Gerbers)
 tools/build-assets.js       Gerbers (EasyEDA or KiCad) → PNG textures + JSON with pins and outline
 tools/gerber-geo.js         reads pads, drill holes and outline from the Gerbers
 tools/check-boards.mjs      checks every board and configuration (also run by CI on each PR)
+tools/simulate.js           simulates the assembly in the browser and checks the 3D models and their orientation
+AGENTS.en.md                workflow and prompt for AI agents
 ```
 
 ## Running it locally

@@ -5,7 +5,7 @@
 ¿Tienes una PCB Meshtastic y quieres que salga en el configurador? Hay dos caminos:
 
 - **Sin programar:** abre un issue con la plantilla [Proponer una placa](https://github.com/sqtactical/mesh-configurator/issues/new?template=nueva-placa.yml). Pide el repositorio con los Gerbers, las opciones y el orden de montaje.
-- **Tú mismo, con un pull request:** sigue esta guía. Sólo hace falta Node.js y un editor de texto.
+- **Tú mismo, con un pull request:** sigue esta guía. Sólo hace falta Node.js, Python y un editor de texto. Si usas un agente de IA, dale el [prompt de AGENTS.md](AGENTS.md#prompt-para-copiar): explica qué ficheros necesita y cómo comprobar el resultado.
 
 Requisitos para cualquiera de los dos:
 
@@ -76,7 +76,7 @@ Cada pieza es `{ kind, rect: [x0, y0, x1, y1], label, … }`, en mm y en el sist
   - Módulos: `boost`, `mppt`, `bme`, `gps`, `oled`, `ina219`.
   - Montaje: `sjumper` (puente de soldadura), `maleHeaders`, `femaleHeaders`, `spacer`.
   - Alimentación: `lipo`, `holder`.
-  - Si necesitas uno nuevo, añádelo allí.
+  - Si necesitas uno nuevo, sigue [Crear un módulo 3D nuevo](boards/README.md#crear-un-módulo-3d-nuevo).
 - **`side: 'B'`:** la pieza va por la cara de abajo.
 - **`rot`:** giro en grados (90, 180, −90).
 - **`pinsFrom`:** usa los pines de otra pieza o de otra referencia del JSON.
@@ -117,7 +117,7 @@ Copia el objeto de [`boards/_template/registro.js`](boards/_template/registro.js
 - **`fit`:** cómo puntúa en el asistente «Ayúdame a elegir» (uso, banda, extras y dificultad).
 - **`preset`:** las opciones que se rellenan al llegar desde el asistente.
 
-## 5. Comprueba y abre el pull request
+## 5. Comprueba y simula
 
 ```powershell
 node tools/check-boards.mjs <id>
@@ -133,7 +133,19 @@ El comprobador recorre todas las configuraciones que se pueden elegir y avisa (e
 
 Los errores (✗) hay que arreglarlos; los avisos (!) revísalos. Se ejecuta también automáticamente en cada pull request.
 
-Antes de enviar, abre tu placa en local y repasa todos los pasos con las opciones principales. Después abre el pull request y rellena la lista de la plantilla, con capturas del 3D.
+Después simula el montaje: abre `http://localhost:8000/?board=<id>`, abre la consola del navegador (F12) y ejecuta:
+
+```js
+await (await import('./tools/simulate.js')).run()
+```
+
+Construye en 3D todas esas configuraciones y sus pasos, y avisa si algún modelo falla, si una pieza no se coloca en ningún paso o si los pads de un módulo caen donde no toca (módulo girado o en espejo). Tarda hasta un minuto.
+
+El simulador no ve si algo queda feo, flota o no se parece a la pieza real: repasa tú todos los pasos con las opciones principales, por las dos caras.
+
+## 6. Abre el pull request
+
+Al abrirlo sale la plantilla. Borra lo que no aplique, pega el resultado del comprobador y del simulador, y añade capturas del 3D. Si algo no lo has podido comprobar, déjalo sin marcar y dilo: no impide enviarlo.
 
 ## Otras contribuciones
 

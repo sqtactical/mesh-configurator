@@ -1,6 +1,6 @@
 // Placa: Scho Ka Mesh (https://github.com/sqtactical/Scho-Ka-Mesh)
 // PCB circular (Ø85 mm) para latas de Scho-Ka-Kola. Coordenadas en mm del Gerber de EasyEDA.
-import { tr, RADIOS, BANDS, REGULATORS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
+import { tr, RADIOS, BANDS, REGULATORS as COMMON_REGULATORS, DIVIDERS, BUY, SAFETY, G, T, proMicroSteps, radioStep, dividerRows } from '../common.js';
 
 export const META = {
   id: 'schoka',
@@ -32,7 +32,8 @@ const PARTS = {
   U8: { kind: 'boost', variant: 'hw085', title: 'MT3608', rect: [52.95, 74.6, 74.05, 86.2], rot: 90, lift: 0, label: 'U8 · MT3608 (HW-085)' },
   U18: { kind: 'boost', variant: 'boost3a', title: '5V 3A BOOST', rect: [52.95, 71.88, 74.05, 85.48], rot: 90, lift: 1.5, label: 'U18 · Boost 5V 3A' },
   U10: { kind: 'boost', variant: 'minibb', title: 'BUCK-BOOST', rect: [59.49, 75.04, 66.99, 85.24], lift: 1.5, label: 'U10 · Mini Buck-Boost' },
-  U21: { kind: 'boost', variant: 'tps', title: 'TPS63802', rect: [59.68, 65.06, 71.68, 92.26], lift: 1.3, label: 'U21 · TPS63020 / TPS63802' },
+  U21: { kind: 'boost', variant: 'tps', title: 'TPS63802', rect: [59.68, 65.06, 71.68, 92.26], lift: 1.3, flipped: true,
+    label: tr('U21 · TPS63020 / TPS63802 (boca abajo)', 'U21 · TPS63020 / TPS63802 (upside down)') },
   JP2: { kind: 'sjumper', rect: [61.4, 95.0, 63.8, 96.3], label: 'JP2 · Buck-boost = 5V' },
   SWAlimentacion1: { kind: 'sjumper', rect: [58.4, 100.4, 62.5, 101.8], label: T.selE28 },
   SWE22P1: { kind: 'sjumper', rect: [57.8, 108.15, 61.85, 109.55], label: T.selE22 },
@@ -45,6 +46,10 @@ export const VERSIONS = {
 };
 
 const REF = { e22p: 'U6', e22: 'U6', e80: 'U7', e28: 'U9', ra62: 'U4' };
+// La huella U21 tiene las redes en espejo respecto al módulo (como en la Scout): va boca abajo
+const REGULATORS = { ...COMMON_REGULATORS, tps: { ...COMMON_REGULATORS.tps, flipped: true,
+  desc: tr('Buck-boost: 5 V para E22 o 3.3 V para E28. Se monta BOCA ABAJO por un fallo en la huella.',
+    'Buck-boost: 5 V for E22 or 3.3 V for E28. Mounted UPSIDE DOWN because of a footprint error.') } };
 const REGS = {
   '5V': ['minibb', 'boost3a', 'hw085', 'tps'],
   E28: ['qrp', 'minibb', 'tps'],
@@ -144,8 +149,14 @@ export function buildSteps(cfg) {
   else if (REG_PART[cfg.reg]) {
     const out = needs5V(cfg) ? '5 V' : '3.3 V';
     add({ title: tr(`Regulador: ${reg.name}`, `Regulator: ${reg.name}`), targets: [REG_PART[cfg.reg]],
-      text: tr(`Suelda el ${reg.name} en su huella (${REG_PART[cfg.reg]}).`, `Solder the ${reg.name} on its footprint (${REG_PART[cfg.reg]}).`) + (reg.adjustable ? tr(` Ajústalo a ${out}.`, ` Set it to ${out}.`) : ''),
-      warn: reg.adjustable ? [tr(`Mide ${out} a la salida ANTES de soldar la radio.`, `Measure ${out} at the output BEFORE soldering the radio.`)] : [] });
+      text: (reg.flipped
+        ? tr(`Coloca el módulo ${reg.name} BOCA ABAJO en su huella (${REG_PART[cfg.reg]}): los componentes miran hacia la PCB y arriba queda la cara lisa. Suelda los pads de las esquinas por el borde.`,
+          `Place the ${reg.name} module UPSIDE DOWN on its footprint (${REG_PART[cfg.reg]}): the components face the PCB and the flat side is on top. Solder the corner pads along the edge.`)
+        : tr(`Suelda el ${reg.name} en su huella (${REG_PART[cfg.reg]}).`, `Solder the ${reg.name} on its footprint (${REG_PART[cfg.reg]}).`)) + (reg.adjustable ? tr(` Ajústalo a ${out}.`, ` Set it to ${out}.`) : ''),
+      warn: [
+        ...(reg.flipped ? [tr('Va boca abajo por un fallo en la huella. Del derecho quedaría mal conectado.', 'It goes upside down because of a footprint error. The right way up it would be wired wrong.')] : []),
+        ...(reg.adjustable ? [tr(`Mide ${out} a la salida ANTES de soldar la radio.`, `Measure ${out} at the output BEFORE soldering the radio.`)] : []),
+      ] });
     if (needs5V(cfg) && reg.adjustable) add({ title: 'JP2 · Buck-boost = 5V', targets: ['JP2'],
       text: tr('Cierra JP2 para llevar la salida del buck-boost al raíl de 5 V del E22.', 'Close JP2 to feed the buck-boost output into the E22\'s 5 V rail.') });
     if (cfg.radio === 'e28') add({ title: tr('Selector E28 → Buck-boost', 'E28 selector → Buck-boost'), targets: ['SWAlimentacion1'],

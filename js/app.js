@@ -492,8 +492,12 @@ async function update(verChanged) {
   syncURL();
 }
 
-// acceso para depuración desde la consola
-window.__mc = { get parts() { return parts; }, camera, controls, scene, board: D };
+// acceso para depuración desde la consola y para tools/simulate.js
+window.__mc = {
+  get parts() { return parts; }, get steps() { return steps; }, get cfg() { return cfg; }, get tab() { return tab; },
+  camera, controls, scene, board: D, setTab, goStep,
+  setCfg(c) { cfg = D.normalize(c); return update(true); },
+};
 
 resize();
 camera.position.set(-70, 130, 120);
