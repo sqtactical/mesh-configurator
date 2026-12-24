@@ -196,6 +196,7 @@ function mount(parent, pins, pads, facing = 0) {
   }
   g.rotation.y = best.r * Math.PI / 2;
   g.position.set(best.ox, 0, best.oz);
+  g.userData.mount = { pins, pads }; // lo lee tools/simulate.js para comprobar la posición y la orientación
   return g;
 }
 const tinPads = (g, k, y, pads, s = 2.2) => { for (const [x, z] of pads) box(g, s, 0.04, s, k.tin(), x, y, z); };
