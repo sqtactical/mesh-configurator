@@ -101,11 +101,11 @@ export const RADIOS = {
     desc: tr('LoRa 2.4 GHz. QRP desde el Pro Micro o potencia completa con buck-boost a 3.3 V.', '2.4 GHz LoRa. QRP from the Pro Micro or full power with a buck-boost at 3.3 V.') },
   ra62: { name: 'HT-RA62', ref: 'U4', power: '3V3', link: AE('1005008363549136'), mark: () => ['HT-RA62', 'SX1262'],
     desc: tr('Ultra-compacto, SX1262. Usa v1.2.1 o superior (fix de conexión).', 'Ultra-compact, SX1262. Use v1.2.1 or later (connection fix).') },
-  vg239: { name: 'VG239', ref: 'U22', power: '5V', link: null, mark: () => ['VG239', '2.4 GHz'],
-    desc: tr('Módulo 2.4 GHz. La serigrafía indica alimentarlo a 5 V (VG239 = 5V).', '2.4 GHz module. The silkscreen says to power it at 5 V (VG239 = 5V).') },
-  lr1121: { name: 'LoRa1121F33 / LoRa2021F33 (2G4)', ref: 'U6', power: '5V', link: null, mark: () => ['LoRa1121F33', '2G4'],
-    desc: tr('Módulo multibanda. El LoRa2021F33-2G4 comparte pinout con el LoRa1121F33-2G4 (solo cambian los pads de disipación), así que vale cualquiera de los dos. Según el netlist su VCC va al raíl de 5 V.',
-      'Multi-band module. The LoRa2021F33-2G4 shares its pinout with the LoRa1121F33-2G4 (only the thermal pads differ), so either one works. According to the netlist its VCC goes to the 5 V rail.') },
+  vg239: { name: 'Vollgo VG239', ref: 'U22', power: '5V', link: 'https://www.lcsc.com/product-detail/C5359154.html', mark: () => ['VG2392S240X0M3', 'Vollgo'],
+    desc: tr('Módulo 2.4 GHz de Vollgo (VG2392S240X0M3, SX1281, 1 W). La serigrafía indica alimentarlo a 5 V (VG239 = 5V).', '2.4 GHz module by Vollgo (VG2392S240X0M3, SX1281, 1 W). The silkscreen says to power it at 5 V (VG239 = 5V).') },
+  lr1121: { name: 'G-NiceRF LoRa1121F33 / LoRa2021F33 (2G4)', ref: 'U6', power: '5V', link: 'https://www.nicerf.com/lora-module/lora-1121f33-2g4.html', mark: () => ['LoRa1121F33-2G4', 'G-NiceRF'],
+    desc: tr('Módulo multibanda de G-NiceRF. El LoRa2021F33-2G4 comparte las señales del LoRa1121F33-2G4, así que vale cualquiera de los dos, pero cambian los pads de disipación y sus conectores de antena (sub-GHz y 2.4 GHz) están intercambiados: míralo en la serigrafía trasera del módulo. Según el netlist su VCC va al raíl de 5 V.',
+      'Multi-band module by G-NiceRF. The LoRa2021F33-2G4 has the same signals as the LoRa1121F33-2G4, so either one works, but the thermal pads differ and their antenna connectors (sub-GHz and 2.4 GHz) are swapped: check the silkscreen on the back of the module. According to the netlist its VCC goes to the 5 V rail.') },
 };
 
 export const BANDS = {

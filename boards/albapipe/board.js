@@ -63,8 +63,8 @@ const PARTS = {
   INA: { kind: 'ina219', rect: [55.24, -25.52, 80.74, -2.52], side: 'B', pins: row(61.98, -23.62, 6), label: tr('INA219 (monitor de corriente)', 'INA219 (current monitor)') },
   BATT2: { kind: 'holder', rect: [57.4, -113.72, 78.0, -36.63], side: 'B', rot: 180, pins: [[67.69, -33.87], [67.69, -116.5]], label: tr('BATT2 · portapilas 18650', 'BATT2 · 18650 holder') },
   BATT3: { kind: 'holder', rect: [57.4, -205.04, 78.0, -127.95], side: 'B', rot: 180, pins: [[67.69, -125.18], [67.69, -207.81]], label: tr('BATT3 · portapilas 18650', 'BATT3 · 18650 holder') },
-  BMS2: { kind: 'bms', rect: [78.0, -104.5, 83.5, -64.5], side: 'B', smdPins: true, pins: [[80.8, -68.51], [80.8, -79.91], [80.8, -88.51], [80.8, -99.91]], label: 'BMS2 · BMS 1S' },
-  BMS3: { kind: 'bms', rect: [78.6, -203, 84.1, -163], side: 'B', smdPins: true, pins: [[81.44, -167.06], [81.44, -178.46], [81.44, -187.06], [81.44, -198.46]], label: 'BMS3 · BMS 1S' },
+  BMS2: { kind: 'bms', rect: [78.0, -104.5, 83.5, -64.5], side: 'B', smdPins: true, pins: [[80.8, -68.51], [80.8, -79.91], [80.8, -88.51, 'GND'], [80.8, -99.91]], label: 'BMS2 · BMS 1S' },
+  BMS3: { kind: 'bms', rect: [78.6, -203, 84.1, -163], side: 'B', smdPins: true, pins: [[81.44, -167.06], [81.44, -178.46], [81.44, -187.06, 'GND'], [81.44, -198.46]], label: 'BMS3 · BMS 1S' },
 };
 
 export const VERSIONS = {
