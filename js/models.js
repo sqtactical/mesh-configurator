@@ -298,9 +298,10 @@ export const MODELS = {
     // apoyado en el separador mientras está puesto; luego sobre las hembras (zócalo) o hasta el fondo.
     // p.smd: sin pines, plano contra la placa y soldado por las almenas.
     // p.direct: placa sin separador; plano si va soldado directo o sobre las hembras (de altura p.socketH).
+    // p.keep: el separador se queda contra la placa y el Pro Micro va apoyado en él
     const sock = p.socketH ?? 8.8;
     const flat = p.smd || (p.direct && !ctx.cfg.socket);
-    const y = flat ? 0.12 : p.direct || ctx.flags.spacerOff ? (ctx.cfg.socket ? sock : 1.0) : SPACER_Y + 2.5, t = 1.0;
+    const y = flat ? 0.12 : p.keep ? 2.5 : p.direct || ctx.flags.spacerOff ? (ctx.cfg.socket ? sock : 1.0) : SPACER_Y + 2.5, t = 1.0;
     if (flat) for (const q of ctx.pins) cyl(g, 0.55, 1.0, k.tin(), q.x, 0, q.z, 'y', 0.35, 12);
     if (EXTERNAL.promicro) {
       // modelo detallado: copia con materiales propios (el resaltado y el modo fantasma los modifican)
@@ -340,6 +341,15 @@ export const MODELS = {
   // Lado LARGO dentro de la PCB, a ras de la cara inferior (que queda plana); separador por encima
   // de la placa y lado corto arriba, donde se apoya el Pro Micro. Se suelda por la cara de arriba.
   maleHeaders(g, w, d, p, k, ctx) {
+    // p.keep: separador contra la placa, lado corto dentro de la PCB y el Pro Micro en el largo; al cortar, a ras por los dos lados
+    if (p.keep) {
+      const top = ctx.flags.trimmed ? 4.1 : 8.5, bot = ctx.flags.trimmed ? 1.6 : 3.0;
+      for (const q of ctx.pins) {
+        box(g, 0.64, top + bot, 0.64, k.gold(), q.x, -bot, q.z);
+        if (ctx.flags.pinsSoldered) cyl(g, 0.3, 0.75, k.tin(), q.x, -1.6 - 0.75, q.z, 'y', 1.05, 14);
+      }
+      return;
+    }
     const pm = !ctx.cfg.socket && ctx.flags.trimmed ? 2.6 : ctx.cfg.socket && ctx.flags.spacerOff ? 8.3 : HDR_TOP;
     // flags.pinsThrough: las puntas largas asoman por la cara de abajo (soldadura por debajo); flags.pinsTrimmed: ya cortadas
     const thr = !ctx.flags.pinsThrough ? 0 : ctx.flags.pinsTrimmed ? 0.4 : 2.2;
@@ -353,7 +363,7 @@ export const MODELS = {
     for (const z of rows(ctx.pins)) {
       const xs = ctx.pins.filter(q => Math.abs(q.z - z) < 0.1).map(q => q.x);
       const x0 = Math.min(...xs), x1 = Math.max(...xs);
-      box(g, x1 - x0 + 2.54, 2.5, 2.5, k.plastic(), (x0 + x1) / 2, SPACER_Y, z);
+      box(g, x1 - x0 + 2.54, 2.5, 2.5, k.plastic(), (x0 + x1) / 2, p.keep ? 0 : SPACER_Y, z);
     }
   },
   // p.h: altura del plástico (8,5 mm las normales; menos las de perfil bajo)
@@ -528,8 +538,11 @@ export const MODELS = {
     const sh = p.h - t;
     rbox(g, sw, sh - 0.05, sd, 0.35, k.metal(), cx, t, cz);
     lbox(g, sw - 0.8, 0.05, sd - 0.8, k.metal(), top, cx, t + sh - 0.06, cz);
-    const [ix, iz] = p.ipex || [w / 2 - 2.6, -d / 2 + 2.6];
-    ipex(g, k, ix, t, iz);
+    // p.ipex: false en módulos sin conector (la RF sale por un pad)
+    if (p.ipex !== false) {
+      const [ix, iz] = p.ipex || [w / 2 - 2.6, -d / 2 + 2.6];
+      ipex(g, k, ix, t, iz);
+    }
     if (p.extra === 'xtal') rbox(g, 2.5, 0.8, 2, 0.2, k.metal(), cx + sw / 2 + 2, t, cz);
   },
 
@@ -754,9 +767,14 @@ export const MODELS = {
     ipex(g, k, w / 2 - 2.5, y - 1.6, mz);
   },
 
-  // pantalla OLED 0,96" sobre tira de pines (los pines van en una columna en x = pin.x)
+  // pantalla OLED 0,96" (o 1,3" con p.size = 1.3) sobre tira de pines (los pines van en una columna en x = pin.x)
+  // p.pinText: serigrafía de los pines del módulo, si no es la de siempre
   oled(g, w, d, p, k, ctx) {
     const y = p.h ?? 8.5;
+    // cristal: largo (perpendicular a los pines) y desplazamiento; zona activa: ancho, largo y desplazamiento; escala del texto
+    const S = p.size === 1.3
+      ? { gl: 23.4, go: 1.75, cab: 12.6, aw: 14.7, ad: 29.4, ao: 0.8, ts: 1.4 }
+      : { gl: 19.3, go: 0.4, cab: 10.9, aw: 10.9, ad: 21.8, ao: 2.2, ts: 1 };
     const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0]?.x ?? w / 2 - 1.3;
     box(g, 2.5, y, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, (Math.max(...zs) + Math.min(...zs)) / 2);
     for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.2); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
@@ -766,13 +784,112 @@ export const MODELS = {
       cyl(g, 1.9, 0.03, k.tin(), a * (w / 2 - 2.2), y + 1, b * (d / 2 - 2.2));
       cyl(g, 1.2, 0.05, k.M(0x0a1420), a * (w / 2 - 2.2), y + 1, b * (d / 2 - 2.2));
     }
-    silk(g, k, 'GND VCC SCL SDA', xh - e * 1.9, y + 1, (Math.max(...zs) + Math.min(...zs)) / 2, 10, 1.1, up);
-    const gx = -e * 0.4, glass = k.M(0x07080b, { roughness: 0.12, metalness: 0.2 });
-    box(g, 19.3, 1.5, d - 0.8, glass, gx, y + 1, 0);
-    box(g, 2.6, 0.35, 12, k.M(0x1b1712, { roughness: 0.5 }), gx - e * 10.9, y + 1, 0); // cable plano hacia la otra cara
-    box(g, 10.9, 0.02, 21.8, k.M(0x02050a, { roughness: 0.1, emissive: 0x06131f, emissiveIntensity: 0.6 }), gx + e * 2.2, y + 2.5, 0);
-    silk(g, k, 'Meshtastic', gx + e * 5.2, y + 2.53, 0, 17, 3, up, '#8fd8ff');
-    silk(g, k, 'LongFast', gx + e * 1.2, y + 2.53, 0, 19, 2, up, '#d6f1ff');
+    // la 0,96" se lee con los pines arriba; la 1,3" con los pines abajo (p.pinText en el orden en que se lee así)
+    const f = p.size === 1.3 ? -1 : 1, tu = f > 0 ? up : up + Math.PI;
+    silk(g, k, p.pinText || 'GND VCC SCL SDA', xh - e * 1.9, y + 1, (Math.max(...zs) + Math.min(...zs)) / 2, 10, 1.1, tu);
+    const gx = -e * S.go, glass = k.M(0x07080b, { roughness: 0.12, metalness: 0.2 });
+    box(g, S.gl, 1.5, d - 0.8, glass, gx, y + 1, 0);
+    box(g, 2.6, 0.35, 12, k.M(0x1b1712, { roughness: 0.5 }), gx - e * S.cab, y + 1, 0); // cable plano hacia la otra cara
+    box(g, S.aw, 0.02, S.ad, k.M(0x02050a, { roughness: 0.1, emissive: 0x06131f, emissiveIntensity: 0.6 }), gx + e * S.ao, y + 2.5, 0);
+    silk(g, k, 'Meshtastic', gx + e * (S.ao + f * 3 * S.ts), y + 2.53, 0, 17 * S.ts, 3 * S.ts, tu, '#8fd8ff');
+    silk(g, k, 'LongFast', gx + e * (S.ao - f * S.ts), y + 2.53, 0, 19 * S.ts, 2 * S.ts, tu, '#d6f1ff');
+  },
+
+  // ---- KeiMesh ----
+  // pulsador táctil SMD de 6 × 6 mm (TC-6601): base negra, tapa metálica, botón redondo hasta p.h mm y patas hasta los pads
+  tact6(g, w, d, p, k, ctx) {
+    const h = p.h || 5, base = 3.1;
+    box(g, 6, base - 0.3, 6, k.black());
+    box(g, 6.1, 0.3, 6.1, k.metal(), 0, base - 0.3, 0);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) cyl(g, 0.45, 0.06, k.M(0x2a2b2d), a * 2.2, base, b * 2.2, 'y', 0.45, 12);
+    cyl(g, 1.75, h - base, k.black(), 0, base, 0, 'y', 1.75, 28);
+    for (const q of ctx.pins) {
+      const s = Math.sign(q.x) || 1, len = Math.abs(q.x) - 2.6;
+      box(g, len, 0.3, 0.7, k.metal(), s * (2.6 + len / 2), 0, q.z);
+      box(g, 1.4, 0.06, 1.0, k.tin(), q.x, 0, q.z);
+    }
+  },
+
+  // rueda de scroll lateral con pulsador (WS-003CB): disco estriado tumbado que asoma por el borde de la placa.
+  // p.cx: centro del disco (x local; negativo = hacia −x) · p.r: radio
+  wheel(g, w, d, p, k, ctx) {
+    const r = p.r || 4.5, cx = p.cx ?? -1.7, y0 = 0.6, t = 2.0;
+    rbox(g, 3.4, 1.4, 9.0, 0.2, k.metal(), 1.0, 0, 0);
+    box(g, 2.4, y0, 2.4, k.plastic(), cx, 0, 0);
+    cyl(g, r, t, k.M(0x1a1a1c, { roughness: 0.8 }), cx, y0, 0, 'y', r, 40);
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2, m = box(g, 0.4, t, 0.45, k.M(0x0b0b0c, { roughness: 0.9 }), cx + Math.cos(a) * r, y0, Math.sin(a) * r);
+      m.rotation.y = -a;
+    }
+    cyl(g, 1.1, 0.25, k.metal(), cx, y0 + t, 0, 'y', 1.1, 20);
+    for (const q of ctx.pins) box(g, 0.9, 0.06, 0.9, k.tin(), q.x, 0, q.z);
+  },
+
+  // resistencia axial pasante de 1/4 W tumbada sobre la placa; p.bands: colores de las bandas (de un extremo al otro)
+  axial(g, w, d, p, k, ctx) {
+    const [a, b] = ctx.pins, e = new THREE.Group();
+    e.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
+    e.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); // +z local: del primer pin al segundo
+    g.add(e);
+    const L = Math.hypot(b.x - a.x, b.z - a.z), r = 1.2, cy = r + 0.2, len = 6.3, lead = (L - len) / 2;
+    cyl(e, r, len, k.M(p.body || 0x3d7cc9, { roughness: 0.45 }), 0, cy, 0, 'z');
+    // bandas de valor juntas en un extremo y la de tolerancia sola en el otro
+    const bands = p.bands || [];
+    bands.forEach((c, i) => cyl(e, r * 1.03, 0.45, k.M(c, { roughness: 0.5 }), 0, cy, i === bands.length - 1 ? len / 2 - 0.9 : -len / 2 + 0.9 + i * 0.8, 'z'));
+    for (const s of [-1, 1]) {
+      box(e, 0.5, 0.5, lead + 0.25, k.tin(), 0, cy - 0.25, s * (L / 2 - lead / 2 + 0.125));
+      box(e, 0.5, cy, 0.5, k.tin(), 0, 0, s * L / 2);
+      cyl(e, 0.25, 2.4, k.tin(), 0, -2.4, s * L / 2);
+      cyl(e, 0.3, 0.75, k.tin(), 0, -2.35, s * L / 2, 'y', 1.05, 14);
+    }
+  },
+
+  // zumbador SMD de 7,5 × 7,5 mm (MLT-7525) con su agujero de sonido
+  buzzer(g, w, d, p, k) {
+    rbox(g, 7.5, 2.5, 7.5, 0.3, k.black());
+    cyl(g, 0.9, 0.04, k.M(0x020202), 0, 2.5, 0, 'y', 0.9, 20);
+    silk(g, k, '+', -2.6, 2.5, -2.6, 1.4, 1.4); // en la esquina del + de la serigrafía (arriba a la izquierda)
+  },
+
+  // QFN de p.s mm (por defecto 3): cuerpo plano y sus pads. p.dot = [±1, ±1]: esquina del punto del pin 1 (x, z locales)
+  qfn(g, w, d, p, k, ctx) {
+    const s = p.s || 3, h = 0.75;
+    box(g, s, h, s, k.black());
+    for (const q of ctx.pins) box(g, 0.25, 0.2, 0.25, k.tin(), q.x, 0, q.z);
+    if (p.dot) cyl(g, 0.22, 0.02, k.M(0x55575a), p.dot[0] * (s / 2 - 0.5), h, p.dot[1] * (s / 2 - 0.5), 'y', 0.22, 12);
+  },
+
+  // SMA hembra de borde (BWSMA-KE): pinza la placa con las patas de masa y la rosca sale por −z (el borde de la placa)
+  smaEdge(g, w, d, p, k, ctx) {
+    const gold = k.gold(), ay = -0.8, edge = -d / 2, z0 = edge - 1.6, L = p.len || 9.5;
+    for (const q of ctx.pins) {
+      const len = q.z - edge + 0.6, wd = q.net === 'GND' ? 1.4 : 0.8;
+      box(g, wd, 0.4, len, gold, q.x, 0, edge + len / 2 - 0.6);
+      if (q.net === 'GND') box(g, wd, 0.4, len, gold, q.x, -2.0, edge + len / 2 - 0.6); // la pata de abajo, por la otra cara
+    }
+    rbox(g, 6.35, 6.35, 1.6, 0.3, gold, 0, ay - 3.175, edge - 0.8);
+    cyl(g, 4.0, 1.6, gold, 0, ay, z0 - 0.8, 'z', 4.0, 6);                           // hexágono
+    cyl(g, 2.85, L, gold, 0, ay, z0 - L / 2, 'z');                                    // caña
+    for (let z = 2.2; z < L - 0.4; z += 0.72) cyl(g, 3.17, 0.38, gold, 0, ay, z0 - z, 'z', 3.17, 24); // rosca
+    cyl(g, 2.1, 0.05, k.M(0xf3f3ee), 0, ay, z0 - L - 0.02, 'z');
+    cyl(g, 0.6, 0.1, k.M(0x2a2417), 0, ay, z0 - L - 0.05, 'z', 0.6, 16);
+  },
+
+  // deslizante lateral (SK12D07VG3): cuerpo metálico tumbado con la palanca saliendo por −x (el borde de la placa)
+  slideSide(g, w, d, p, k, ctx) {
+    const bw = w - 0.3;
+    box(g, bw, 3.4, d - 0.7, k.metal(), 0.15, 0, 0);
+    box(g, 3.4, 1.4, 1.5, k.black(), -w / 2 - 1.5, 1.0, 0);
+    box(g, 0.6, 1.0, 3.6, k.plastic(), -w / 2 + 0.1, 1.2, 0);
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.3, 0.3);
+  },
+
+  // conector JST PH 2.0 de entrada lateral: la boca mira hacia −z (p.open = 1: hacia +z)
+  jstSide(g, w, d, p, k, ctx) {
+    const e = p.open || -1, h = 4.5;
+    rbox(g, w, h, d, 0.3, k.M(0xeee6cc, { roughness: 0.6 }));
+    box(g, w - 1.6, 2.8, 0.06, k.M(0x2e2c26), 0, 0.9, e * (d / 2 + 0.01));
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.3, 0.3);
   },
 
   // batería LiPo plana (pouch) con su BMS en el lado de los cables
@@ -1007,6 +1124,16 @@ function vollgoArt(x, W, H, name, font, qr) {
   font(500, H * 0.09); x.fillText('ISM: 2.4GHz', W * 0.62, H * 0.48); x.fillText('Made in China', W * 0.6, H * 0.6);
   qr(W * 0.05, H * 0.62, H * 0.32);
 }
+function elecrowArt(x, W, H, name, font, qr) {
+  x.lineWidth = H * 0.012; x.strokeStyle = x.fillStyle;
+  x.beginPath(); x.arc(W * 0.2, H * 0.12, H * 0.045, 0, Math.PI * 2); x.stroke();
+  font(700, H * 0.09); x.fillText('ELECROW', W * 0.27, H * 0.125, W * 0.62);
+  x.textAlign = 'center'; font(500, H * 0.08); x.fillText(name, W * 0.5, H * 0.24); x.textAlign = 'left';
+  font(400, H * 0.055);
+  ['LoRa Transceiver Module', 'S/N: MTR62626000000', 'FCC ID: 2BDMA-LRCC6X-ELE'].forEach((l, i) => x.fillText(l, W * 0.08, H * (0.36 + i * 0.08), W * 0.86));
+  font(600, H * 0.11); x.fillText('FC', W * 0.08, H * 0.68); x.fillText('CE', W * 0.08, H * 0.84);
+  qr(W * 0.62, H * 0.6, H * 0.28);
+}
 function ra01Art(x, W, H, name, font) {
   x.lineWidth = H * 0.014; x.strokeStyle = x.fillStyle; x.textAlign = 'center';
   x.beginPath(); x.arc(W * 0.28, H * 0.23, H * 0.15, 0, Math.PI * 2); x.stroke();
@@ -1034,6 +1161,9 @@ const RADIO_MODULES = [
   // G-NiceRF LoRa1121F33-2G4 / LoRa2021F33-2G4: 39 × 21 mm, dos IPEX en un extremo
   { test: /^LoRa(1121|2021)F33/, w: 39, d: 21, h: 3.3, pcb: 0x0b2a5c, shield: [-19.2, -9.2, 19.4, 9.2], cut: 'both', ipex: [[17.5, -8.0], [17.5, 8.0]], metal: true, art: nicerfArt, fg: '#75787c',
     pads: [[, 'GND', 'SCK', 'CS', 'BUSY', 'MOSI', 'MISO', 'NRST', 'DIO1'], [, 'GND', 'GND', 'GND', , 'GND', 'GND', 'GND', '5V']].flatMap((row, r) => Array.from(row, (net, i) => [15.72 - i * 3.93, r ? 10.5 : -10.5, net])) },
+  // Elecrow LR1262 (CIL13262L, SX1262): 10 × 10 mm, almenas en los cuatro lados y pegatina blanca sobre el blindaje
+  { test: /^LR1262/, w: 10, d: 10, h: 2.2, pcb: 0x141517, shield: [-4.8, -4.8, 4.8, 4.8], ipex: [], art: elecrowArt, bg: '#eef0ee', fg: '#2b2d30',
+    pads: [-2.54, -1.27, 0, 1.27, 2.54].flatMap(a => [[a, -5.3], [a, 5.3], [-5.3, a], [5.3, a]]) },
   // Vollgo VG2392S240X0M3 (SX1281 + PA de 1 W, 5 V): 29,9 × 20,5 mm
   { test: /^VG239/, w: 29.9, d: 20.5, h: 3.2, pcb: 0x17181a, shield: [-13.8, -9.2, 14.6, 8.4], cut: 'vg', ipex: [[12.6, 6.4]], metal: true, art: vollgoArt, fg: '#6a6750',
     pads: ebytePads([12.3, 10.3, -2.3, -4.3, -6.3, -8.3, -10.3, -12.3], 10) },
@@ -1042,7 +1172,10 @@ function radioModule(parent, k, m, name, pins, facing) {
   const t = 0.9, g = mount(parent, pins, m.pads, facing);
   for (const q of pins) box(parent, 0.85, 0.35, 0.85, k.tin(), q.x, 0, q.z);
   rbox(g, m.w, t, m.d, 0.15, k.pcb(m.pcb), 0, 0, 0);
-  for (const [x, z] of m.pads) box(g, 0.9, t + 0.03, 0.8, k.gold(), x, 0, Math.sign(z) * (m.d / 2 - 0.35));
+  for (const [x, z] of m.pads) {
+    if (Math.abs(x) > m.w / 2 - 1) box(g, 0.8, t + 0.03, 0.9, k.gold(), Math.sign(x) * (m.w / 2 - 0.35), 0, z); // almenas de los lados
+    else box(g, 0.9, t + 0.03, 0.8, k.gold(), x, 0, Math.sign(z) * (m.d / 2 - 0.35));
+  }
   const [x0, z0, x1, z1] = m.shield, W = x1 - x0, D = z1 - z0, sh = m.h - t;
   const part = (a0, b0, a1, b1) => rbox(g, a1 - a0, sh, b1 - b0, 0.25, m.metal ? k.metal() : k.M(0xdfe2e4, { metalness: 0.35, roughness: 0.4 }), (a0 + a1) / 2, t, (b0 + b1) / 2);
   if (m.cut) {
@@ -1052,7 +1185,7 @@ function radioModule(parent, k, m, name, pins, facing) {
     const [a, b] = left ? [x0, xc + 0.6] : [xc - 0.6, x1];
     if (top) part(a, zt, b, z1); else part(a, m.cut === 'both' ? zt : z0, b, zb);
   } else part(x0, z0, x1, z1);
-  const map = m.metal
+  const map = m.metal || m.art
     ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: m.bg || '#c9ccd1', fg: m.fg || '#2e3136', cut: m.cut, big: 0.17, art: m.art })
     : moduleTex(name, m.brand, ['Manufacturer:', 'EBYTE', 'SN: XXXXXXXX'], { aspect: W / D, cut: m.cut });
   const face = add(g, new THREE.PlaneGeometry(W - 0.5, D - 0.5), k.M(0xffffff, { map, transparent: true, alphaTest: 0.5, metalness: m.metal ? 0.8 : 0.1, roughness: m.metal ? 0.38 : 0.5 }), (x0 + x1) / 2, m.h + 0.02, (z0 + z1) / 2);

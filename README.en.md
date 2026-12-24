@@ -22,6 +22,7 @@ The configuration lives in the URL (`?board=scout&ver=v13&radio=…`), so it can
 | FakeTec 2.4G | V2.1 | [sqtactical/FakeTec_2.4G](https://github.com/sqtactical/FakeTec_2.4G) |
 | AlbaPipe | V2.2 | [miguelleonmanzano/Albapipe-Meshtastic-Node](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 | Albatastic PRO | V1.2, V1.2 Mini 10×10 | [EmilioAL-Git/PCB-Albatastic-PRO](https://github.com/EmilioAL-Git/PCB-Albatastic-PRO) |
+| KeiMesh | V0.1 | [valzzu/meshtastic-pcbs](https://github.com/valzzu/meshtastic-pcbs/tree/main/KeiMesh) |
 
 Want to add your board? See [CONTRIBUTING.en.md](CONTRIBUTING.en.md): you can suggest it in an issue or add it yourself with a pull request based on [the template](boards/_template/board.en.js). Issues and pull requests in English are welcome too.
 
