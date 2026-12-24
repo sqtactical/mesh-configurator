@@ -289,7 +289,7 @@ function applyScene(animateIn = true) {
   }
   if (!cur) { padsG.clear(); return; }
   const refs = [...cur.targets, ...cur.removes];
-  showPads(cur.removes.length ? [] : refs, cur.side);
+  showPads(refs.filter(r => !cur.removes.includes(r)), cur.side);
   if (refs.length) focusRefs(refs, cur.side); else overview(cur.side);
 }
 

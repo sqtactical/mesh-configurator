@@ -267,9 +267,12 @@ export const MODELS = {
   // de la placa y lado corto arriba, donde se apoya el Pro Micro. Se suelda por la cara de arriba.
   maleHeaders(g, w, d, p, k, ctx) {
     const pm = !ctx.cfg.socket && ctx.flags.trimmed ? 2.6 : ctx.cfg.socket && ctx.flags.spacerOff ? 8.3 : HDR_TOP;
+    // flags.pinsThrough: las puntas largas asoman por la cara de abajo (soldadura por debajo)
+    const thr = ctx.flags.pinsThrough ? 2.2 : 0;
     for (const q of ctx.pins) {
-      box(g, 0.64, pm + 1.6, 0.64, k.gold(), q.x, -1.6, q.z);
+      box(g, 0.64, pm + 1.6 + thr, 0.64, k.gold(), q.x, -1.6 - thr, q.z);
       if (ctx.flags.pinsSoldered) cyl(g, 0.95, 0.7, k.tin(), q.x, 0, q.z, 'y', 0.3, 14);
+      if (ctx.flags.pinsThrough) cyl(g, 0.3, 0.8, k.tin(), q.x, -2.4, q.z, 'y', 1.0, 14);
     }
   },
   spacer(g, w, d, p, k, ctx) {
@@ -293,11 +296,15 @@ export const MODELS = {
     }
   },
 
-  bme(g, w, d, p, k, ctx) {
+  // p.turn: el módulo se monta girado 180° sobre su tira de pines (el cuerpo sale hacia el otro lado)
+  bme(g0, w, d, p, k, ctx) {
     const y = 2.5;
-    const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0].x;
-    box(g, 2.5, 2.5, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, (Math.max(...zs) + Math.min(...zs)) / 2);
-    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    const zs = ctx.pins.map(q => q.z), xh = ctx.pins[0].x, zc = (Math.max(...zs) + Math.min(...zs)) / 2;
+    box(g0, 2.5, 2.5, Math.max(...zs) - Math.min(...zs) + 2.54, k.plastic(), xh, 0, zc);
+    for (const q of ctx.pins) { pinStub(g0, k, q.x, q.z, y + 1.6); cyl(g0, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    // el cuerpo se dibuja en coordenadas del módulo y se gira alrededor de la tira
+    const pivot = new THREE.Group(); pivot.position.set(xh, 0, zc); if (p.turn) pivot.rotation.y = Math.PI; g0.add(pivot);
+    const g = new THREE.Group(); g.position.set(-xh, 0, -zc); pivot.add(g);
     const top = k.tex(labelTex(['GY-BME280', 'VIN  GND  SCL  SDA'], { bg: '#5b2a8c', fg: '#e9dcf5', aspect: w / d, size: 0.13 }));
     rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x5b2a8c), 0, y, 0);
     lbox(g, w * 0.55, 0.01, d * 0.5, k.pcb(0x5b2a8c), top, 1.2, y + 1, d * 0.18);
@@ -308,6 +315,24 @@ export const MODELS = {
     ic(g, k, -1.5, y + 1, 1.6, 2.9, 1.6, 6, { h: 1 });
     cyl(g, 1.6, 1.02, k.gold(), w / 2 - 2.2, y - 0.01, d / 2 - 2.2);
     cyl(g, 1.0, 1.06, k.M(0x0f1412), w / 2 - 2.2, y - 0.02, d / 2 - 2.2);
+  },
+
+  // XIAO nRF52840 soldado plano por las almenas, con el USB-C hacia -z
+  xiao(g, w, d, p, k, ctx) {
+    for (const q of ctx.pins) box(g, 2.0, 0.3, 1.4, k.tin(), q.x, 0, q.z);
+    rbox(g, w, 1.0, d, 0.5, k.pcb(0x141517), 0, 0.15, 0);
+    rbox(g, 9.0, 3.1, 7.4, 1.2, k.metal(), 0, 1.15, -d / 2 + 3.2);
+    const top = k.texMetal(labelTex(['XIAO', 'nRF52840'], { bg: '#c9ccd1', fg: '#43474d', aspect: 1.1, size: 0.18 }));
+    rbox(g, 10.5, 1.8, 9.5, 0.3, k.metal(), 0, 1.15, 3.2);
+    lbox(g, 9.8, 0.02, 8.8, k.metal(), top, 0, 2.95, 3.2);
+  },
+
+  // reed relay HFD4/3
+  relay(g, w, d, p, k, ctx) {
+    for (const q of ctx.pins) pinStub(g, k, q.x, q.z, 0.4, 0.5);
+    rbox(g, w, 5.4, d, 0.4, k.M(0xd9c48f, { roughness: 0.55 }), 0, 0.3, 0);
+    const top = k.tex(labelTex(['HFD4/3'], { bg: '#d9c48f', fg: '#2c2b29', aspect: w / d, size: 0.3 }));
+    lbox(g, w * 0.9, 0.02, d * 0.85, k.M(0xd9c48f), top, 0, 5.7, 0);
   },
 
   // ---- energía ----
@@ -642,8 +667,8 @@ export const MODELS = {
     if (p.variant === 'neo6m') return gyNeo6m(g, w, d, k, ctx);
     const y = 2.5;
     const xs = ctx.pins.map(q => q.x), zh = ctx.pins[0]?.z ?? 0;
-    box(g, Math.max(...xs) - Math.min(...xs) + 2.54, 2.5, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
-    for (const q of ctx.pins) { pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
+    if (!p.noHdr) box(g, Math.max(...xs) - Math.min(...xs) + 2.54, 2.5, 2.5, k.plastic(), (Math.max(...xs) + Math.min(...xs)) / 2, 0, zh);
+    for (const q of ctx.pins) { if (!p.noHdr) pinStub(g, k, q.x, q.z, y + 1.6); cyl(g, 0.85, 0.6, k.tin(), q.x, y + 1, q.z, 'y', 0.25, 14); }
     const top = k.tex(labelTex(['ATGM336H', 'GPS / BDS'], { bg: '#1b2f6b', fg: '#dde5f7', aspect: 2, size: 0.25 }));
     rbox(g, w * 0.96, 1.0, d * 0.96, 0.6, k.pcb(0x1b2f6b), 0, y, 0);
     rbox(g, 9.7, 2.0, 10.1, 0.4, k.metal(), 0, y + 1, -zh * 0.25);
