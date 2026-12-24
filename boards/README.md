@@ -30,7 +30,7 @@
 | `form(cfg)` | Campos del formulario: `{ key, label, type: 'seg' \| 'cards', options: [[valor, etiqueta \| { name, desc }]], hint?, hidden? }` o `{ type: 'checks', items: [{ key, label }] }` |
 | `partsUsed(cfg)` | Referencias de las piezas que se montan con esta configuración |
 | `partOverrides(cfg)` | Cambios en piezas según la configuración (texto serigrafiado, puentes…) |
-| `buildBOM(cfg)` | Filas `{ group, ref, name, qty, link, note }` |
+| `buildBOM(cfg)` | Filas `{ group, ref, name, qty, link, note, parts }`. `parts` (opcional): piezas que se resaltan en 3D si `ref` no coincide con su clave |
 | `buildSteps(cfg)` | Pasos de montaje (ver abajo) |
 
 **Pieza** (`parts`): `{ kind, rect: [x0, y0, x1, y1], label, side?: 'B', rot?, elev?, flip?, pins?, smdPins?, pinsFrom?, lift?, h?, … }`.

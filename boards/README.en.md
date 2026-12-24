@@ -30,7 +30,7 @@
 | `form(cfg)` | Form fields: `{ key, label, type: 'seg' \| 'cards', options: [[value, label \| { name, desc }]], hint?, hidden? }` or `{ type: 'checks', items: [{ key, label }] }` |
 | `partsUsed(cfg)` | References of the parts that are fitted with this configuration |
 | `partOverrides(cfg)` | Per-part changes that depend on the configuration (silkscreen text, solder bridges…) |
-| `buildBOM(cfg)` | Rows `{ group, ref, name, qty, link, note }` |
+| `buildBOM(cfg)` | Rows `{ group, ref, name, qty, link, note, parts }`. `parts` (optional): parts highlighted in 3D when `ref` does not match their key |
 | `buildSteps(cfg)` | Assembly steps (see below) |
 
 **Part** (`parts`): `{ kind, rect: [x0, y0, x1, y1], label, side?: 'B', rot?, elev?, flip?, pins?, smdPins?, pinsFrom?, lift?, h?, … }`.

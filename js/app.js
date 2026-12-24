@@ -289,7 +289,7 @@ function applyScene(animateIn = true) {
   }
   if (!cur) { padsG.clear(); return; }
   const refs = [...cur.targets, ...cur.removes];
-  showPads(cur.removes.length ? [] : refs, cur.side);
+  showPads(refs.filter(r => !cur.removes.includes(r)), cur.side);
   if (refs.length) focusRefs(refs, cur.side); else overview(cur.side);
 }
 
@@ -389,7 +389,7 @@ function renderBOM() {
   let g = '';
   for (const r of bom) {
     if (r.group !== g) { g = r.group; html += `<tr class="grp"><td colspan="4">${g}</td></tr>`; }
-    html += `<tr data-ref="${r.ref}"><td>${r.ref}</td><td>${r.name}<span class="n">${r.note}</span></td><td class="q">${r.qty}</td>
+    html += `<tr data-ref="${r.parts?.join() || r.ref}"><td>${r.ref}</td><td>${r.name}<span class="n">${r.note}</span></td><td class="q">${r.qty}</td>
       <td>${r.link ? `<a href="${r.link}" target="_blank" rel="noopener" title="${tr('Comprar', 'Buy')}">🛒</a>` : ''}</td></tr>`;
   }
   $('#bom').innerHTML = html + '</table>';

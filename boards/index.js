@@ -117,6 +117,32 @@ export const BOARDS = [
     fit: { use: { fijo: 3, portatil: 0, bolsillo: 0, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { gps: true, bme: true, power: true }, level: 3, tested: true },
     preset: a => ({ ...(a.extras.includes('gps') ? { gps: 1 } : {}), ...(a.extras.includes('bme') ? { bme: 1 } : {}) }),
   },
+  {
+    id: 'albatasticpro',
+    name: 'Albatastic PRO',
+    author: { name: 'EmilioAL-Git (@Sremylio)', url: 'https://github.com/EmilioAL-Git' },
+    desc: tr('Nodo modular "Choose your fighter" para caja Famatel 3072: XIAO o Pro Micro, varias radios, carga solar, 2 × 18650 y watchdog. CC BY-NC 4.0.',
+      'Modular "choose your fighter" node for the Famatel 3072 box: XIAO or Pro Micro, several radios, solar charging, 2 × 18650 and watchdog. CC BY-NC 4.0.'),
+    thumb: 'boards/albatasticpro/assets/v12_top.png',
+    load: () => import('./albatasticpro/board.js'),
+    spec: {
+      size: tr('105 × 120 mm · Mini: 100 × 100 mm', '105 × 120 mm · Mini: 100 × 100 mm'), shape: tr('Rectangular (caja Famatel 3072)', 'Rectangular (Famatel 3072 box)'), radios: 'E22P, E22, HT-RA62, RA-01, E80',
+      b24: tr('Con E80', 'With E80'), power: tr('2 × 18650 (Mini: 1) con BMS y fusibles', '2 × 18650 (Mini: 1) with BMS and fuses'),
+      solar: tr('CN3791, CN3065, SD05CRMA o SD30CRMA · Mini: también CN3795', 'CN3791, CN3065, SD05CRMA or SD30CRMA · Mini: also CN3795'), gps: tr('Opcional (con XIAO, sin I²C)', 'Optional (no I²C with the XIAO)'),
+      sensor: tr('BME280/680, AHT20 e INA219 opcionales', 'Optional BME280/680, AHT20 and INA219'), screen: tr('OLED SSD1306 opcional', 'Optional SSD1306 OLED'),
+      pm: tr('XIAO plano o Pro Micro con pines', 'Flat XIAO or Pro Micro on headers'), level: tr('Media-alta', 'Medium-high'), status: tr('V1.2 testeada', 'V1.2 tested'),
+      ideal: tr('Nodo fijo solar muy configurable', 'Highly configurable solar fixed node'),
+    },
+    fit: { use: { fijo: 3, portatil: 0, bolsillo: 0, heltec: 0, lata: 0 }, band: { sub: 3, b24: 1 }, extra: { gps: true, bme: true, screen: true, power: true }, level: 3, tested: true },
+    preset: a => ({
+      ...(a.band === 'b24' ? { radio: 'e80' } : {}),
+      ...(a.extras.includes('gps') ? { gps: 1 } : {}),
+      // GPS + I2C a la vez sólo con el Pro Micro
+      ...(a.extras.includes('gps') && (a.extras.includes('bme') || a.extras.includes('screen')) ? { mcu: 'promicro' } : {}),
+      ...(a.extras.includes('bme') ? { sensor: 'bme280' } : {}),
+      ...(a.extras.includes('screen') ? { oled: 1 } : {}),
+    }),
+  },
 ];
 
 // Filas de la comparativa: [clave de spec, etiqueta]
