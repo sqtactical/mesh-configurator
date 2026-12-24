@@ -224,7 +224,7 @@ function moduleTex(name, brand, lines, { aspect, bg = '#eceeef', fg = '#33363a',
   lines.forEach((l, i) => x.fillText(l, right ? W * 0.08 : qx + q + W * 0.03, H * (right ? 0.4 : 0.56) + i * H * 0.13, right ? W * 0.36 : W - q - W * 0.1));
   }
   if (cut) {
-    const [cw, ch] = CUTS[cut], cx = cut === 'bl' ? 0 : W * (1 - cw);
+    const [cw, ch] = CUTS[cut], cx = cut.startsWith('bl') ? 0 : W * (1 - cw);
     if (cut !== 'tr') x.clearRect(cx, H * (1 - ch), W * cw, H * ch);
     if (cut === 'tr' || cut === 'both') x.clearRect(cx, 0, W * cw, H * ch);
   }
@@ -233,7 +233,7 @@ function moduleTex(name, brand, lines, { aspect, bg = '#eceeef', fg = '#33363a',
   texCache.set(key, t);
   return t;
 }
-const CUTS = { br: [0.18, 0.22], tr: [0.28, 0.33], bl: [0.3, 0.36], vg: [0.16, 0.27], both: [0.1, 0.185] }; // fracción del blindaje que ocupa el hueco del IPEX
+const CUTS = { br: [0.18, 0.22], tr: [0.28, 0.33], bl: [0.3, 0.36], bl2: [0.22, 0.34], vg: [0.16, 0.27], both: [0.1, 0.185] }; // fracción del blindaje que ocupa el hueco del IPEX
 
 // Tira macho estándar: corto 3 mm, separador 2.5 mm, largo 6 mm. Con el largo dentro de la PCB (1.6 mm)
 // y a ras por abajo, el separador queda a 4.4 mm de la placa y la punta a ~9.9 mm.
@@ -529,7 +529,7 @@ export const MODELS = {
     rbox(g, sw, sh - 0.05, sd, 0.35, k.metal(), cx, t, cz);
     lbox(g, sw - 0.8, 0.05, sd - 0.8, k.metal(), top, cx, t + sh - 0.06, cz);
     const [ix, iz] = p.ipex || [w / 2 - 2.6, -d / 2 + 2.6];
-    if (!names.includes('RA-01')) ipex(g, k, ix, t, iz); // el RA-01 no lleva conector
+    ipex(g, k, ix, t, iz);
     if (p.extra === 'xtal') rbox(g, 2.5, 0.8, 2, 0.2, k.metal(), cx + sw / 2 + 2, t, cz);
   },
 
@@ -1007,6 +1007,14 @@ function vollgoArt(x, W, H, name, font, qr) {
   font(500, H * 0.09); x.fillText('ISM: 2.4GHz', W * 0.62, H * 0.48); x.fillText('Made in China', W * 0.6, H * 0.6);
   qr(W * 0.05, H * 0.62, H * 0.32);
 }
+function ra01Art(x, W, H, name, font) {
+  x.lineWidth = H * 0.014; x.strokeStyle = x.fillStyle; x.textAlign = 'center';
+  x.beginPath(); x.arc(W * 0.28, H * 0.23, H * 0.15, 0, Math.PI * 2); x.stroke();
+  font(700, H * 0.17); x.fillText('Ai', W * 0.28, H * 0.24);
+  font(600, H * 0.15); x.fillText('Ra-01', W * 0.7, H * 0.18); font(500, H * 0.1); x.fillText('Ai-Thinker', W * 0.7, H * 0.33);
+  x.textAlign = 'left'; font(500, H * 0.11);
+  ['ISM:410-525MHz', 'PA:+18dBm', 'LoRa/FSK/OOK'].forEach((l, i) => x.fillText(l, W * 0.29, H * (0.52 + i * 0.145), W * 0.66));
+}
 
 // Módulos de radio dibujados como en su foto: pads [x, z, net?], blindaje con un hueco en la esquina del IPEX
 const ebytePads = (xs, h) => xs.flatMap(x => [[x, -h], [x, h]]);
@@ -1019,6 +1027,10 @@ const RADIO_MODULES = [
     pads: ebytePads([-7.3, -6.1, -4.8, -3.5, -2.2, -1, 0.3, 1.6], 8) },
   { test: /^HT-RA62/, w: 17, d: 16.4, h: 2.6, pcb: 0x141517, shield: [-7.9, -7.4, 7.9, 7.4], cut: 'bl', ipex: [[-5.7, 4.9]], brand: '', metal: true,
     pads: [...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, 7.7, [, 'GND', '3V3', 'NRST'][i]]), ...[-7, -5, -3, -1, 1, 3, 5, 7].map((x, i) => [x, -7.8, i === 0 || i === 7 ? 'GND' : undefined])] },
+  // Ai-Thinker Ra-01 (SX1278): 17 × 16 mm, sin IPEX; el pad ANT (muelle o pista) y cuatro SMD quedan en el hueco del blindaje
+  { test: /^RA-01/i, w: 17, d: 16, h: 3.2, pcb: 0x141517, shield: [-7.8, -7.1, 7.8, 6.2], cut: 'bl2', ipex: [], metal: true, art: ra01Art, bg: '#a5a49b', fg: '#f3eed8',
+    smds: [[-6.9, 2.6], [-5.8, 2.6], [-6.9, 4.2], [-5.6, 4.6]],
+    pads: [[, 'GND', '3V3', 'NRST', , 'DIO1', , ,], ['GND', 'CS', 'MOSI', 'MISO', 'SCK', , , 'GND']].flatMap((row, r) => Array.from(row, (net, i) => [i * 2 - 7, r ? -7.75 : 7.75, net])) },
   // G-NiceRF LoRa1121F33-2G4 / LoRa2021F33-2G4: 39 × 21 mm, dos IPEX en un extremo
   { test: /^LoRa(1121|2021)F33/, w: 39, d: 21, h: 3.3, pcb: 0x0b2a5c, shield: [-19.2, -9.2, 19.4, 9.2], cut: 'both', ipex: [[17.5, -8.0], [17.5, 8.0]], metal: true, art: nicerfArt, fg: '#75787c',
     pads: [[, 'GND', 'SCK', 'CS', 'BUSY', 'MOSI', 'MISO', 'NRST', 'DIO1'], [, 'GND', 'GND', 'GND', , 'GND', 'GND', 'GND', '5V']].flatMap((row, r) => Array.from(row, (net, i) => [15.72 - i * 3.93, r ? 10.5 : -10.5, net])) },
@@ -1034,18 +1046,19 @@ function radioModule(parent, k, m, name, pins, facing) {
   const [x0, z0, x1, z1] = m.shield, W = x1 - x0, D = z1 - z0, sh = m.h - t;
   const part = (a0, b0, a1, b1) => rbox(g, a1 - a0, sh, b1 - b0, 0.25, m.metal ? k.metal() : k.M(0xdfe2e4, { metalness: 0.35, roughness: 0.4 }), (a0 + a1) / 2, t, (b0 + b1) / 2);
   if (m.cut) {
-    const [cw, ch] = CUTS[m.cut], left = m.cut === 'bl', xc = left ? x0 + W * cw : x1 - W * cw, top = m.cut === 'tr';
+    const [cw, ch] = CUTS[m.cut], left = m.cut.startsWith('bl'), xc = left ? x0 + W * cw : x1 - W * cw, top = m.cut === 'tr';
     if (left) part(xc, z0, x1, z1); else part(x0, z0, xc, z1);
     const zt = z0 + D * ch, zb = z1 - D * ch;
     const [a, b] = left ? [x0, xc + 0.6] : [xc - 0.6, x1];
     if (top) part(a, zt, b, z1); else part(a, m.cut === 'both' ? zt : z0, b, zb);
   } else part(x0, z0, x1, z1);
   const map = m.metal
-    ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: '#c9ccd1', fg: m.fg || '#2e3136', cut: m.cut, big: 0.17, art: m.art })
+    ? moduleTex(name, '', ['HF'], { aspect: W / D, bg: m.bg || '#c9ccd1', fg: m.fg || '#2e3136', cut: m.cut, big: 0.17, art: m.art })
     : moduleTex(name, m.brand, ['Manufacturer:', 'EBYTE', 'SN: XXXXXXXX'], { aspect: W / D, cut: m.cut });
   const face = add(g, new THREE.PlaneGeometry(W - 0.5, D - 0.5), k.M(0xffffff, { map, transparent: true, alphaTest: 0.5, metalness: m.metal ? 0.8 : 0.1, roughness: m.metal ? 0.38 : 0.5 }), (x0 + x1) / 2, m.h + 0.02, (z0 + z1) / 2);
   face.rotation.x = -Math.PI / 2;
   for (const [x, z] of m.ipex) ipex(g, k, x, t, z);
+  for (const [x, z] of m.smds || []) smd(g, k, x, t, z, 0.5, 1.0, 0x8a6a45);
   for (const [text, x, z] of m.silk || []) silk(g, k, text, x, t, z, 4, 1.3);
 }
 
