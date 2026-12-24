@@ -152,8 +152,8 @@ export const VERSIONS = {
 
 const MY_RADIOS = {
   e22p: RADIOS.e22p, e22: RADIOS.e22, ra62: RADIOS.ra62,
-  ra01: { name: 'RA-01', power: '3V3', link: AE('1005010556589507'), mark: () => ['Ai-Thinker', 'RA-01', 'SX1278'],
-    desc: tr('SX1278, 433 MHz. Modelo antiguo y económico.', 'SX1278, 433 MHz. Older, low-cost module.') },
+  ra01: { name: 'Ai-Thinker Ra-01', power: '3V3', link: AE('1005010556589507'), mark: () => ['Ai-Thinker', 'RA-01', 'SX1278'],
+    desc: tr('SX1278, 433 MHz. Modelo antiguo y económico. No lleva conector IPEX.', 'SX1278, 433 MHz. Older, low-cost module. It has no IPEX connector.') },
   e80: RADIOS.e80,
 };
 const MCUS = {
