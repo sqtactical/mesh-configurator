@@ -4,7 +4,7 @@
 
 ¿Tienes una PCB Meshtastic y quieres que salga en el configurador? Hay dos caminos:
 
-- **Sin programar:** abre un issue con la plantilla [Proponer una placa](https://github.com/sqtactical/mesh-configurator/issues/new?template=nueva-placa.yml). Pide el repositorio con los Gerbers, las opciones y el orden de montaje.
+- **Sin programar:** abre un issue con la plantilla [Proponer una placa](https://github.com/sqtactical/mesh-configurator/issues/new?template=nueva-placa.yml). Pide el repositorio con los Gerbers, los módulos exactos, las incompatibilidades y el orden de montaje.
 - **Tú mismo, con un pull request:** sigue esta guía. Sólo hace falta Node.js, Python y un editor de texto. Si usas un agente de IA, dale el [prompt de AGENTS.md](AGENTS.md#prompt-para-copiar): explica qué ficheros necesita y cómo comprobar el resultado.
 
 Requisitos para cualquiera de los dos:

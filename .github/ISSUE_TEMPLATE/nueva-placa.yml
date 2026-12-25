@@ -1,73 +1,238 @@
-name: Proponer una placa (español)
-description: Quieres que tu PCB esté en el configurador pero prefieres no programarla tú.
+name: "Proponer una placa (español)"
+description: "Quieres que una PCB esté en el configurador pero prefieres no programarla tú."
 title: "[Placa] "
 labels: ["placa nueva"]
 body:
   - type: markdown
     attributes:
       value: |
-        Si te animas a añadirla tú mismo, mira CONTRIBUTING.md y abre directamente un pull request.
-        Si no, rellena esto y lo vemos.
+        ¡Gracias por proponer una placa! Cuanto más completo esté esto, antes saldrá en la web.
+
+        - Lo marcado con * es imprescindible. **Si no sabes algo, escribe «no lo sé»**: es mejor que adivinarlo, porque la gente suelda siguiendo lo que sale aquí.
+        - Si un dato ya está en el README de la placa, basta con poner el enlace.
+        - ¿Te animas a añadirla tú, a mano o con un agente de IA? Mira [CONTRIBUTING.md](https://github.com/sqtactical/mesh-configurator/blob/main/CONTRIBUTING.md) y [AGENTS.md](https://github.com/sqtactical/mesh-configurator/blob/main/AGENTS.md), y abre directamente un pull request.
+
+        ## 1. La placa
   - type: input
     id: name
     attributes:
-      label: Nombre de la placa
+      label: "Nombre de la placa"
     validations:
       required: true
   - type: input
     id: repo
     attributes:
-      label: Repositorio con los Gerbers
-      description: Tiene que ser público y con una licencia que permita usarlos.
-      placeholder: https://github.com/usuario/repositorio
-    validations:
-      required: true
-  - type: checkboxes
-    id: rights
-    attributes:
-      label: Permiso
-      options:
-        - label: La placa es mía o su autor está de acuerdo en que se añada.
-          required: true
-  - type: dropdown
-    id: tool
-    attributes:
-      label: Herramienta de diseño
-      options: [EasyEDA, KiCad, Otra]
+      label: "Repositorio con los Gerbers"
+      description: "Tiene que ser público. Si los Gerbers están en una carpeta concreta, enlaza esa carpeta."
+      placeholder: "https://github.com/usuario/repositorio"
     validations:
       required: true
   - type: input
+    id: author
+    attributes:
+      label: "Quién la ha diseñado"
+      description: "Nombre o alias y un enlace: saldrá como autor en la web."
+      placeholder: "usuario · https://github.com/usuario"
+    validations:
+      required: true
+  - type: dropdown
+    id: rights
+    attributes:
+      label: "Permiso"
+      description: "Sin el permiso de quien la ha diseñado no se puede publicar."
+      options:
+        - "La he diseñado yo y quiero que se añada"
+        - "No es mía, pero quien la diseñó está de acuerdo"
+        - "No es mía y todavía no lo he preguntado"
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: "Licencia de la PCB"
+      placeholder: "CERN-OHL-S, CC BY-SA 4.0, CC BY-NC-ND 4.0… o «no tiene»"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: "Qué es y para qué sirve"
+      description: "En una o dos frases: qué la hace distinta y para quién es."
+      placeholder: "Nodo solar para tejado, con radio de 1 W y sensor de temperatura."
+    validations:
+      required: true
+  - type: textarea
     id: versions
     attributes:
-      label: Versiones a incluir (y cuáles están testeadas)
-      placeholder: "V1.0 (testeada), V1.1 (en pruebas)"
+      label: "Versiones, estado y medidas"
+      description: "Una línea por versión. «Testeada» quiere decir montada y funcionando, no sólo fabricada."
+      value: |
+        | Versión | Estado (testeada / en pruebas / sin testear) | Medidas en mm | Qué cambia |
+        |---|---|---|---|
+        |  |  |  |  |
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 2. Ficheros
+  - type: dropdown
+    id: tool
+    attributes:
+      label: "Herramienta de diseño"
+      options: ["EasyEDA", "KiCad", "Otra"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: files
+    attributes:
+      label: "Qué hay en el repositorio"
+      description: "Marca lo que ya esté. Lo que falte puedes adjuntarlo como .zip al final."
+      options:
+        - label: "Gerbers de cada versión"
+        - label: "FlyingProbeTesting.json (EasyEDA lo incluye en el ZIP de Gerbers: trae los pines y sus redes)"
+        - label: "Pick & Place (posiciones de las piezas)"
+        - label: "BOM"
+        - label: "Esquema (PDF o imagen)"
+        - label: "Proyecto editable (EasyEDA o KiCad)"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 3. Componentes y opciones
+  - type: textarea
+    id: modules
+    attributes:
+      label: "Módulos que admite"
+      description: "Modelo exacto y enlace: «un MPPT» o «un GPS» no basta. Quita las filas que no lleve y repite las que tengan varias opciones. «Obligatorio»: sí, no o «uno de estos»."
+      value: |
+        | Módulo | Modelo exacto | Referencia en la PCB | Cara | Obligatorio | Enlace de compra |
+        |---|---|---|---|---|---|
+        | Microcontrolador |  | U1 | arriba | sí |  |
+        | Radio |  |  |  |  |  |
+        | Regulador / boost |  |  |  |  |  |
+        | Cargador / MPPT |  |  |  |  |  |
+        | Protección de batería |  |  |  |  |  |
+        | GPS |  |  |  |  |  |
+        | Sensor |  |  |  |  |  |
+        | Pantalla |  |  |  |  |  |
+        | Otros |  |  |  |  |  |
     validations:
       required: true
   - type: textarea
-    id: options
+    id: rules
     attributes:
-      label: Opciones de montaje
-      description: Radios que admite, reguladores, sensores, GPS, pantalla, alimentación… y qué es incompatible con qué.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: Orden de montaje
-      description: Paso a paso, de lo más bajo a lo más alto. Indica qué va por la cara de abajo y los avisos importantes.
+      label: "Combinaciones e incompatibilidades"
+      description: "Qué no se puede montar a la vez y por qué (comparten pines, chocan…), y qué necesita cada opción. Si todo es compatible, escribe «ninguna»."
       placeholder: |
-        1. Resistencias del divisor (R1 1M, R2 680k)
-        2. Radio E22P
-        3. Pines del Pro Micro por la cara de abajo…
+        - El GPS y la pantalla comparten pines: sólo uno de los dos.
+        - La E22 necesita el boost de 5 V; la HT-RA62 va a 3.3 V sin él.
+        - Con GPS hay que añadir Q1 y R5.
     validations:
       required: true
+  - type: textarea
+    id: jumpers
+    attributes:
+      label: "Puentes, selectores y ajustes"
+      description: "Puentes de soldadura e interruptores que cambian según la opción, y a qué tensión se ajusta cada regulador."
+      placeholder: |
+        - JP2 cerrado sólo con la E22 (5 V).
+        - Buck-boost a 5 V para la E22 y a 3.3 V para la E28.
   - type: textarea
     id: bom
     attributes:
-      label: BOM y enlaces de compra
-      description: Si ya está en el README de tu repositorio, basta con decirlo.
+      label: "Resto del BOM"
+      description: "Resistencias, condensadores, diodos, conectores… con su referencia, valor, encapsulado y enlace. Si está en el repositorio, enlázalo."
+      placeholder: "R1 1M 1206, R2 680k 1206, C1 100 µF tántalo caja B…"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 4. Montaje
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Orden de montaje"
+      description: "Paso a paso, de lo más bajo a lo más alto. Di qué va por la cara de abajo y qué queda tapado por otra pieza."
+      placeholder: |
+        1. Resistencias del divisor (R1 1M, R2 680k)
+        2. Radio
+        3. Pines del microcontrolador, por la cara de abajo
+        4. …
+    validations:
+      required: true
+  - type: dropdown
+    id: mcu
+    attributes:
+      label: "Cómo va montado el microcontrolador"
+      options:
+        - "Con pines, soldado"
+        - "Con pines y zócalo (se puede quitar)"
+        - "Se puede elegir entre las dos anteriores"
+        - "Soldado plano contra la placa, sin pines"
+        - "Va integrado en la PCB"
+        - "Otra forma (la explico en el orden de montaje)"
+    validations:
+      required: true
+  - type: textarea
+    id: warnings
+    attributes:
+      label: "Avisos y fallos conocidos"
+      description: "Polaridades, módulos que van boca abajo o girados, erratas de la PCB, piezas que tocan… Todo lo que pueda estropear algo."
+      placeholder: "El TPS63020 va boca abajo por un fallo en la huella."
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware"
+      description: "Qué firmware o variante usa y dónde se descarga."
+      placeholder: "Meshtastic, variante nrf52_promicro_diy_tcxo"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 5. Para la comparativa y el asistente
+  - type: dropdown
+    id: use
+    attributes:
+      label: "Usos para los que encaja"
+      description: "Puedes elegir varios."
+      multiple: true
+      options:
+        - "Nodo fijo (tejado o ventana)"
+        - "Portátil (mochila o coche)"
+        - "Bolsillo (lo más pequeño posible)"
+        - "Caja de Heltec V3"
+        - "Dentro de una lata"
+        - "Otro"
+  - type: dropdown
+    id: level
+    attributes:
+      label: "Dificultad de montaje"
+      options:
+        - "Fácil: pocas piezas y grandes"
+        - "Media: SMD grande y algo de paso fino"
+        - "Alta: paso fino, aire caliente o muchas piezas"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 6. Fotos y ayuda
   - type: textarea
     id: photos
     attributes:
-      label: Fotos
-      description: Fotos de la placa montada o de pasos concretos (opcional).
+      label: "Fotos y ficheros"
+      description: "Arrastra aquí la placa montada por arriba y por abajo, y una foto de cada módulo poco común con sus medidas y el nombre de sus pines. También puedes adjuntar un .zip."
+  - type: checkboxes
+    id: help
+    attributes:
+      label: "Cómo puedes ayudar"
+      options:
+        - label: "Puedo revisar la placa en el configurador antes de que se publique"
+        - label: "Tengo una montada y puedo comprobar posiciones y orientaciones"
+        - label: "Se pueden usar mis fotos en los pasos de montaje"
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Algo más"
+      description: "Lo que no sepas o no tengas claro también ayuda: así sé qué hay que comprobar."
