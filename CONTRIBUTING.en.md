@@ -4,7 +4,7 @@
 
 Do you have a Meshtastic PCB and want it in the configurator? There are two ways:
 
-- **No coding:** open an issue with the [Suggest a board](https://github.com/sqtactical/mesh-configurator/issues/new?template=new-board.yml) template. It asks for the repository with the Gerbers, the options and the assembly order.
+- **No coding:** open an issue with the [Suggest a board](https://github.com/sqtactical/mesh-configurator/issues/new?template=new-board.yml) template. It asks for the repository with the Gerbers, the exact modules, the incompatibilities and the assembly order.
 - **Yourself, with a pull request:** follow this guide. All you need is Node.js, Python and a text editor. If you use an AI agent, give it the [prompt in AGENTS.en.md](AGENTS.en.md#prompt-to-copy): it explains which files it needs and how to check the result.
 
 Requirements for either one:

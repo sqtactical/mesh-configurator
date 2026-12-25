@@ -1,73 +1,238 @@
-name: Suggest a board (English)
-description: You want your PCB in the configurator but would rather not code it yourself.
+name: "Suggest a board (English)"
+description: "You want a PCB in the configurator but would rather not code it yourself."
 title: "[Board] "
 labels: ["placa nueva"]
 body:
   - type: markdown
     attributes:
       value: |
-        If you feel like adding it yourself, see CONTRIBUTING.en.md and open a pull request directly.
-        Otherwise, fill this in and we'll take a look.
+        Thanks for suggesting a board! The more complete this is, the sooner it will be on the site.
+
+        - Fields marked * are essential. **If you don't know something, write "I don't know"**: that beats guessing, because people solder by following what the site shows.
+        - If something is already in the board's README, a link is enough.
+        - Feel like adding it yourself, by hand or with an AI agent? See [CONTRIBUTING.en.md](https://github.com/sqtactical/mesh-configurator/blob/main/CONTRIBUTING.en.md) and [AGENTS.en.md](https://github.com/sqtactical/mesh-configurator/blob/main/AGENTS.en.md), and open a pull request directly.
+
+        ## 1. The board
   - type: input
     id: name
     attributes:
-      label: Board name
+      label: "Board name"
     validations:
       required: true
   - type: input
     id: repo
     attributes:
-      label: Repository with the Gerbers
-      description: It must be public and under a license that allows using them.
-      placeholder: https://github.com/user/repository
-    validations:
-      required: true
-  - type: checkboxes
-    id: rights
-    attributes:
-      label: Permission
-      options:
-        - label: The board is mine, or its author agrees to it being added.
-          required: true
-  - type: dropdown
-    id: tool
-    attributes:
-      label: Design tool
-      options: [EasyEDA, KiCad, Other]
+      label: "Repository with the Gerbers"
+      description: "It must be public. If the Gerbers are in a specific folder, link to that folder."
+      placeholder: "https://github.com/user/repository"
     validations:
       required: true
   - type: input
+    id: author
+    attributes:
+      label: "Who designed it"
+      description: "Name or alias and a link: shown as the author on the site."
+      placeholder: "user · https://github.com/user"
+    validations:
+      required: true
+  - type: dropdown
+    id: rights
+    attributes:
+      label: "Permission"
+      description: "It can't be published without the designer's permission."
+      options:
+        - "I designed it and want it added"
+        - "It isn't mine, but its designer agrees"
+        - "It isn't mine and I haven't asked yet"
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: "PCB license"
+      placeholder: "CERN-OHL-S, CC BY-SA 4.0, CC BY-NC-ND 4.0… or \"none\""
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: "What it is and what it is for"
+      description: "In a sentence or two: what makes it different and who it is for."
+      placeholder: "Solar rooftop node with a 1 W radio and a temperature sensor."
+    validations:
+      required: true
+  - type: textarea
     id: versions
     attributes:
-      label: Versions to include (and which ones are tested)
-      placeholder: "V1.0 (tested), V1.1 (being tested)"
+      label: "Versions, status and size"
+      description: "One line per version. \"Tested\" means built and working, not just manufactured."
+      value: |
+        | Version | Status (tested / being tested / untested) | Size in mm | What changes |
+        |---|---|---|---|
+        |  |  |  |  |
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 2. Files
+  - type: dropdown
+    id: tool
+    attributes:
+      label: "Design tool"
+      options: ["EasyEDA", "KiCad", "Other"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: files
+    attributes:
+      label: "What the repository contains"
+      description: "Tick what is already there. You can attach anything missing as a .zip at the end."
+      options:
+        - label: "Gerbers of each version"
+        - label: "FlyingProbeTesting.json (EasyEDA includes it in the Gerber ZIP: it has the pins and their nets)"
+        - label: "Pick & Place (part positions)"
+        - label: "BOM"
+        - label: "Schematic (PDF or image)"
+        - label: "Editable project (EasyEDA or KiCad)"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 3. Components and options
+  - type: textarea
+    id: modules
+    attributes:
+      label: "Supported modules"
+      description: "Exact model and link: \"an MPPT\" or \"a GPS\" is not enough. Remove the rows it doesn't have and repeat the ones with several options. \"Required\": yes, no or \"one of these\"."
+      value: |
+        | Module | Exact model | Reference on the PCB | Side | Required | Shopping link |
+        |---|---|---|---|---|---|
+        | Microcontroller |  | U1 | top | yes |  |
+        | Radio |  |  |  |  |  |
+        | Regulator / boost |  |  |  |  |  |
+        | Charger / MPPT |  |  |  |  |  |
+        | Battery protection |  |  |  |  |  |
+        | GPS |  |  |  |  |  |
+        | Sensor |  |  |  |  |  |
+        | Screen |  |  |  |  |  |
+        | Other |  |  |  |  |  |
     validations:
       required: true
   - type: textarea
-    id: options
+    id: rules
     attributes:
-      label: Build options
-      description: Supported radios, regulators, sensors, GPS, screen, power… and what is incompatible with what.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: Assembly order
-      description: Step by step, from the lowest parts to the tallest. Say what goes on the bottom side and any important warnings.
+      label: "Combinations and incompatibilities"
+      description: "What can't be fitted at the same time and why (shared pins, collisions…), and what each option needs. If everything is compatible, write \"none\"."
       placeholder: |
-        1. Divider resistors (R1 1M, R2 680k)
-        2. E22P radio
-        3. Pro Micro headers on the bottom side…
+        - The GPS and the screen share pins: only one of them.
+        - The E22 needs the 5 V boost; the HT-RA62 runs at 3.3 V without it.
+        - With GPS, Q1 and R5 must be added.
     validations:
       required: true
+  - type: textarea
+    id: jumpers
+    attributes:
+      label: "Jumpers, selectors and settings"
+      description: "Solder jumpers and switches that change with each option, and the voltage each regulator is set to."
+      placeholder: |
+        - JP2 closed only with the E22 (5 V).
+        - Buck-boost at 5 V for the E22 and 3.3 V for the E28.
   - type: textarea
     id: bom
     attributes:
-      label: BOM and shopping links
-      description: If it is already in your repository's README, just say so.
+      label: "Rest of the BOM"
+      description: "Resistors, capacitors, diodes, connectors… with their reference, value, package and link. If it is in the repository, link to it."
+      placeholder: "R1 1M 1206, R2 680k 1206, C1 100 µF tantalum case B…"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 4. Assembly
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Assembly order"
+      description: "Step by step, from the lowest parts to the tallest. Say what goes on the bottom side and what ends up covered by another part."
+      placeholder: |
+        1. Divider resistors (R1 1M, R2 680k)
+        2. Radio
+        3. Microcontroller headers, on the bottom side
+        4. …
+    validations:
+      required: true
+  - type: dropdown
+    id: mcu
+    attributes:
+      label: "How the microcontroller is mounted"
+      options:
+        - "On headers, soldered"
+        - "On headers with a socket (removable)"
+        - "Either of the two above"
+        - "Soldered flat against the board, no headers"
+        - "Built into the PCB"
+        - "Another way (explained in the assembly order)"
+    validations:
+      required: true
+  - type: textarea
+    id: warnings
+    attributes:
+      label: "Warnings and known faults"
+      description: "Polarities, modules that go upside down or rotated, PCB errata, parts that touch… Anything that could damage something."
+      placeholder: "The TPS63020 goes upside down because of a footprint error."
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware"
+      description: "Which firmware or variant it uses and where to download it."
+      placeholder: "Meshtastic, nrf52_promicro_diy_tcxo variant"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 5. For the comparison and the wizard
+  - type: dropdown
+    id: use
+    attributes:
+      label: "Uses it suits"
+      description: "You can pick several."
+      multiple: true
+      options:
+        - "Fixed node (roof or window)"
+        - "Portable (backpack or car)"
+        - "Pocket (as small as possible)"
+        - "Heltec V3 case"
+        - "Inside a tin"
+        - "Other"
+  - type: dropdown
+    id: level
+    attributes:
+      label: "Assembly difficulty"
+      options:
+        - "Easy: few, large parts"
+        - "Medium: large SMD and some fine pitch"
+        - "High: fine pitch, hot air or many parts"
+
+  - type: markdown
+    attributes:
+      value: |
+        ## 6. Photos and help
   - type: textarea
     id: photos
     attributes:
-      label: Photos
-      description: Photos of the assembled board or of specific steps (optional).
+      label: "Photos and files"
+      description: "Drag in the assembled board from the top and the bottom, and a photo of each uncommon module with its dimensions and pin names. You can also attach a .zip."
+  - type: checkboxes
+    id: help
+    attributes:
+      label: "How you can help"
+      options:
+        - label: "I can review the board in the configurator before it is published"
+        - label: "I have one built and can check positions and orientations"
+        - label: "My photos can be used in the assembly steps"
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Anything else"
+      description: "What you don't know or aren't sure about helps too: that way I know what to check."
