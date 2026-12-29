@@ -161,6 +161,43 @@ export const BOARDS = [
     fit: { use: { fijo: 0, portatil: 3, bolsillo: 2, heltec: 0, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { screen: true }, level: 2, tested: true },
     preset: () => ({}),
   },
+  {
+    id: 'faketec',
+    name: 'FakeTec V3',
+    author: { name: 'gargomoma', url: 'https://github.com/gargomoma' },
+    desc: tr('La FakeTec original: nodo nRF52 barato con formato Heltec y HT-RA62 o RA-01SH.', 'The original FakeTec: a low-cost nRF52 node in the Heltec form factor with an HT-RA62 or RA-01SH.'),
+    thumb: 'boards/faketec/assets/v3_top.png',
+    load: () => import('./faketec/board.js'),
+    spec: {
+      size: '25 × 52 mm', shape: tr('Formato Heltec V3', 'Heltec V3 form factor'), radios: 'HT-RA62, RA-01SH',
+      b24: false, power: tr('LiPo 1S (como un Heltec)', '1S LiPo (like a Heltec)'), solar: false, gps: false, sensor: false,
+      screen: tr('OLED SSD1306 opcional', 'Optional SSD1306 OLED'), pm: tr('Directo o con hembras de perfil bajo', 'Direct or on low-profile female headers'),
+      level: tr('Fácil', 'Easy'), status: tr('V3 (recomendada por su autor)', 'V3 (recommended by its author)'), ideal: tr('Nodo económico en cajas de Heltec', 'Low-cost node in Heltec cases'),
+    },
+    fit: { use: { fijo: 0, portatil: 3, bolsillo: 2, heltec: 3, lata: 0 }, band: { sub: 3, b24: 0 }, extra: { screen: true }, level: 1 },
+    preset: a => (a.extras.includes('screen') ? { oled: 1 } : {}),
+  },
+  {
+    id: 'xiaowa',
+    name: 'xiaoWa',
+    author: { name: 'gargomoma', url: 'https://github.com/gargomoma' },
+    desc: tr('Nodo de 1 W muy estrecho, pensado para tubo de 32 mm o nodos ocultos.', 'A very narrow 1 W node, meant for 32 mm tube or hidden nodes.'),
+    thumb: 'boards/xiaowa/assets/v1104_top.png',
+    load: () => import('./xiaowa/board.js'),
+    spec: {
+      size: tr('25 × 60 mm (E80: 25 × 54)', '25 × 60 mm (E80: 25 × 54)'), shape: tr('Alargada y estrecha', 'Long and narrow'), radios: 'E22P, E22, E80',
+      b24: tr('Con E80', 'With E80'), power: tr('Batería 1S + boost HW-085', '1S battery + HW-085 boost'), solar: tr('SD05CRMA opcional', 'Optional SD05CRMA'),
+      gps: tr('Opcional, con MOSFET', 'Optional, with MOSFET'), sensor: false, screen: tr('OLED SSD1306 opcional', 'Optional SSD1306 OLED'),
+      pm: tr('Directo, arriba', 'Direct, top side'), level: tr('Media', 'Medium'), status: tr('2025-11-04 testeada', '2025-11-04 tested'),
+      ideal: tr('Nodo de 1 W escondido o en tubo', 'Hidden or in-tube 1 W node'),
+    },
+    fit: { use: { fijo: 2, portatil: 2, bolsillo: 2, heltec: 1, lata: 0 }, band: { sub: 3, b24: 1 }, extra: { gps: true, screen: true, power: true }, level: 2, tested: true },
+    preset: a => ({
+      ...(a.band === 'b24' ? { radio: 'e80' } : {}),
+      ...(a.extras.includes('gps') ? { gps: 1 } : {}),
+      ...(a.extras.includes('screen') ? { oled: 1 } : {}),
+    }),
+  },
 ];
 
 // Filas de la comparativa: [clave de spec, etiqueta]

@@ -7,7 +7,7 @@
 **Configura tu placa Meshtastic, saca la lista de la compra y móntala paso a paso en 3D.**<br>
 Funciona en el navegador, en español e inglés, sin instalar nada.
 
-![Placas](https://img.shields.io/badge/placas-8-2ea043)
+![Placas](https://img.shields.io/badge/placas-10-2ea043)
 ![CI](https://github.com/sqtactical/mesh-configurator/actions/workflows/check-boards.yml/badge.svg?branch=main)
 ![Licencia](https://img.shields.io/badge/c%C3%B3digo-AGPL--3.0-1f6feb)
 
@@ -46,6 +46,8 @@ Funciona en el navegador, en español e inglés, sin instalar nada.
 | **[AlbaPipe](https://sqtactical.github.io/mesh-configurator/?board=albapipe)** | Nodo solar en un tubo de PVC | V2.2 | [miguelleonmanzano](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 | **[Albatastic PRO](https://sqtactical.github.io/mesh-configurator/?board=albatasticpro)** | Estación solar muy configurable | V1.2, V1.2 Mini 10×10 | [EmilioAL-Git](https://github.com/EmilioAL-Git/PCB-Albatastic-PRO) |
 | **[KeiMesh](https://sqtactical.github.io/mesh-configurator/?board=keimesh)** | Mensajería de bolsillo con teclado T9 | V0.1 | [valzzu](https://github.com/valzzu/meshtastic-pcbs/tree/main/KeiMesh) |
+| **[FakeTec V3](https://sqtactical.github.io/mesh-configurator/?board=faketec)** | La FakeTec original, tamaño Heltec V3 | V3 | [gargomoma](https://github.com/gargomoma/fakeTec_pcb) |
+| **[xiaoWa](https://sqtactical.github.io/mesh-configurator/?board=xiaowa)** | Nodo de 1 W estrecho, para tubo o escondido | 2025-11-04 | [gargomoma](https://github.com/gargomoma/xiaoWa_pcb) |
 
 El estado de cada versión, testeada o no, sale en su ficha del configurador. ¿Buscas más placas de 2,4 GHz? Mira [este recopilatorio](https://github.com/sqtactical/2.4GHz_PCBs).
 
