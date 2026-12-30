@@ -1127,7 +1127,53 @@ function vollgoArt(x, W, H, name, font, qr) {
   font(500, H * 0.09); x.fillText('ISM: 2.4GHz', W * 0.62, H * 0.48); x.fillText('Made in China', W * 0.6, H * 0.6);
   qr(W * 0.05, H * 0.62, H * 0.32);
 }
-function elecrowArt(x, W, H, name, font, qr) {
+// grabado claro del blindaje, con el extremo de la antena arriba; el sufijo -IPEX no se graba
+function vg6244Art(x, W, H, name, font, qr) {
+  // cepillado del metal
+  const ink = x.fillStyle;
+  for (let i = 0, s = 11; i < 420; i++) {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    x.fillStyle = i % 2 ? 'rgba(255,250,235,0.07)' : 'rgba(60,50,30,0.06)';
+    x.fillRect((s % 997) / 997 * W, ((s >> 8) % 991) / 991 * H, W * 0.3, 2);
+  }
+  x.fillStyle = x.strokeStyle = ink;
+  font(700, H * 0.075); x.fillText('VOLLGO®', W * 0.5, H * 0.1, W * 0.45);
+  qr(W * 0.5, H * 0.19, H * 0.34);
+  // contenedor tachado y su barra
+  x.lineWidth = H * 0.01;
+  const cx = W * 0.22, cy = H * 0.33, a = H * 0.065, b = H * 0.095;
+  x.beginPath();
+  x.moveTo(cx - a * 0.8, cy - b * 0.6); x.lineTo(cx - a * 0.55, cy + b * 0.7); x.lineTo(cx + a * 0.55, cy + b * 0.7); x.lineTo(cx + a * 0.8, cy - b * 0.6);
+  x.moveTo(cx - a, cy - b * 0.6); x.lineTo(cx + a, cy - b * 0.6);
+  x.moveTo(cx - a, cy - b); x.lineTo(cx + a, cy + b); x.moveTo(cx + a, cy - b); x.lineTo(cx - a, cy + b);
+  x.stroke();
+  x.fillRect(cx - a, cy + b * 1.25, a * 2, H * 0.028);
+  font(700, H * 0.098); x.fillText(name.replace('-IPEX', ''), W * 0.07, H * 0.66, W * 0.86);
+  font(600, H * 0.062); x.fillText('ISM: 5.8GHz', W * 0.07, H * 0.77); x.fillText('Made in China', W * 0.07, H * 0.86);
+}
+// PCB negra cosida de vías, patillas del blindaje y, según la variante, IPEX dorado o las dos antenas impresas
+function vg6244Detail(g, k, t, ipexed) {
+  const via = k.M(0x34363a, { roughness: 0.5 });
+  for (let x = -7.2; x <= 7.3; x += 0.9) for (let z = -10.4; z <= -6.4; z += 0.8) cyl(g, 0.11, 0.02, via, x, t, z, 'y', 0.11, 6);
+  for (const x of [-7.38, 7.38]) for (const z of [-4.6, -1, 2.6, 6.2, 9.2]) box(g, 0.3, 0.45, 0.8, k.tin(), x, t, z);
+  if (ipexed) {
+    const gold = k.gold();
+    for (const [x, z, w, d] of [[-6.95, -8.3, 0.5, 1.5], [-3.65, -8.3, 0.5, 1.5], [-5.3, -6.7, 1.1, 0.6]]) box(g, w, 0.16, d, k.tin(), x, t, z);
+    box(g, 2.8, 0.35, 2.8, k.M(0xe6e2d6, { metalness: 0.7, roughness: 0.3 }), -5.3, t, -8.3);
+    cyl(g, 1.05, 0.85, gold, -5.3, t + 0.35, -8.3, 'y', 1.0, 24);
+    cyl(g, 0.78, 0.04, k.M(0x6b5523, { metalness: 0.8, roughness: 0.4 }), -5.3, t + 1.2, -8.3, 'y', 0.78, 24);
+    cyl(g, 0.26, 0.3, gold, -5.3, t + 1.2, -8.3);
+    return;
+  }
+  const bar = (x0, z0, x1, z1) => box(g, x1 - x0, 0.05, z1 - z0, k.gold(), (x0 + x1) / 2, t, (z0 + z1) / 2);
+  // dos antenas en espejo, con las cotas del dibujo de la hoja de datos
+  for (const s of [-1, 1]) {
+    const span = (a, b) => (s < 0 ? [-b, -a] : [a, b]);
+    for (const [a, z0, b, z1] of [[1.0, -10.45, 7.95, -9.95], [1.0, -10.45, 1.5, -8.95], [1.0, -9.45, 4.87, -8.95], [3.37, -9.45, 4.87, -6.5]]) {
+      const [x0, x1] = span(a, b); bar(x0, z0, x1, z1);
+    }
+  }
+}function elecrowArt(x, W, H, name, font, qr) {
   x.lineWidth = H * 0.012; x.strokeStyle = x.fillStyle;
   x.beginPath(); x.arc(W * 0.2, H * 0.12, H * 0.045, 0, Math.PI * 2); x.stroke();
   font(700, H * 0.09); x.fillText('ELECROW', W * 0.27, H * 0.125, W * 0.62);
@@ -1179,6 +1225,11 @@ const RADIO_MODULES = [
   // Vollgo VG2392S240X0M3 (SX1281 + PA de 1 W, 5 V): 29,9 × 20,5 mm
   { test: /^VG239/, w: 29.9, d: 20.5, h: 3.2, pcb: 0x17181a, shield: [-13.8, -9.2, 14.6, 8.4], cut: 'vg', ipex: [[12.6, 6.4]], metal: true, art: vollgoArt, fg: '#6a6750',
     pads: ebytePads([12.3, 10.3, -2.3, -4.3, -6.3, -8.3, -10.3, -12.3], 10) },
+  // Vollgo VG6244S580X0M1 (A5133, 5,8 GHz): 16,7 × 22 mm, con IPEX (-IPEX) o con dos antenas impresas
+  ...[true, false].map(ipexed => ({ test: ipexed ? /^VG6244.*IPEX/ : /^VG6244/, w: 16.7, d: 22, h: 2.4, pcb: 0x101113, shield: [-7.3, -5.9, 7.3, 10.4], ipex: [],
+    metal: true, can: 0xc2b9a2, art: vg6244Art, bg: '#aca48e', fg: '#f4efdc', extra: (g, k, t) => vg6244Detail(g, k, t, ipexed),
+    pads: [['GND', 'CS', 'SCK', 'MOSI', 'DIO1', 'MISO', 'GND'], ['GND', 'RXEN', 'RXEN', 'TXEN', , '5V', 'GND']]
+      .flatMap((row, r) => Array.from(row, (net, i) => [r ? 8.25 : -8.25, -2.4 + i * 2, net])) })),
 ];
 function radioModule(parent, k, m, name, pins, facing) {
   const t = 0.9, g = mount(parent, pins, m.pads, facing);
@@ -1189,7 +1240,7 @@ function radioModule(parent, k, m, name, pins, facing) {
     else box(g, 0.9, t + 0.03, 0.8, k.gold(), x, 0, Math.sign(z) * (m.d / 2 - 0.35));
   }
   const [x0, z0, x1, z1] = m.shield, W = x1 - x0, D = z1 - z0, sh = m.h - t;
-  const part = (a0, b0, a1, b1) => rbox(g, a1 - a0, sh, b1 - b0, 0.25, m.metal ? k.metal() : k.M(0xdfe2e4, { metalness: 0.35, roughness: 0.4 }), (a0 + a1) / 2, t, (b0 + b1) / 2);
+  const part = (a0, b0, a1, b1) => rbox(g, a1 - a0, sh, b1 - b0, 0.25, m.can ? k.M(m.can, { metalness: 0.85, roughness: 0.42 }) : m.metal ? k.metal() : k.M(0xdfe2e4, { metalness: 0.35, roughness: 0.4 }), (a0 + a1) / 2, t, (b0 + b1) / 2);
   if (m.cut) {
     const [cw, ch] = CUTS[m.cut], left = m.cut.startsWith('bl'), xc = left ? x0 + W * cw : x1 - W * cw, top = m.cut === 'tr';
     if (left) part(xc, z0, x1, z1); else part(x0, z0, xc, z1);
@@ -1203,6 +1254,7 @@ function radioModule(parent, k, m, name, pins, facing) {
   const face = add(g, new THREE.PlaneGeometry(W - 0.5, D - 0.5), k.M(0xffffff, { map, transparent: true, alphaTest: 0.5, metalness: m.metal ? 0.8 : 0.1, roughness: m.metal ? 0.38 : 0.5 }), (x0 + x1) / 2, m.h + 0.02, (z0 + z1) / 2);
   face.rotation.x = -Math.PI / 2;
   for (const [x, z] of m.ipex) ipex(g, k, x, t, z);
+  m.extra?.(g, k, t);
   for (const [x, z] of m.smds || []) smd(g, k, x, t, z, 0.5, 1.0, 0x8a6a45);
   for (const [text, x, z] of m.silk || []) silk(g, k, text, x, t, z, 4, 1.3);
 }

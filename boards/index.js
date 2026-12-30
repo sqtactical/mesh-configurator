@@ -101,6 +101,23 @@ export const BOARDS = [
     preset: a => (a.extras.includes('screen') ? { oled: 1 } : {}),
   },
   {
+    id: 'faketec58',
+    name: 'FakeTec 5.8G',
+    author: { name: 'sqtactical', url: 'https://github.com/sqtactical' },
+    desc: tr('Experimental: FakeTec con radio FSK de 5,8 GHz. Aún sin firmware.', 'Experimental: FakeTec with a 5.8 GHz FSK radio. No firmware yet.'),
+    thumb: 'boards/faketec58/assets/v10_top.png',
+    load: () => import('./faketec58/board.js'),
+    spec: {
+      size: '25 × 52 mm', shape: tr('Formato Heltec V3', 'Heltec V3 form factor'), radios: 'VG6244S580X0M1(-IPEX)',
+      b24: false, power: tr('LiPo 1S con boost a 5 V', '1S LiPo with 5 V boost'), solar: false, gps: tr('Opcional', 'Optional'), sensor: false,
+      screen: tr('OLED SSD1306 opcional', 'Optional SSD1306 OLED'), pm: tr('Directo o con hembras de perfil bajo', 'Direct or on low-profile female headers'),
+      level: tr('Avanzada (experimental, sin firmware)', 'Advanced (experimental, no firmware)'), status: tr('V1.0 sin testear', 'V1.0 untested'), ideal: tr('Desarrollar el firmware a 5,8 GHz', 'Developing 5.8 GHz firmware'),
+    },
+    // sin firmware: el asistente no la puntúa por uso ni banda, para no recomendarla como nodo
+    fit: { use: { fijo: 0, portatil: 0, bolsillo: 0, heltec: 0, lata: 0 }, band: { sub: 0, b24: 0 }, extra: {}, level: 3 },
+    preset: a => (a.extras.includes('screen') ? { oled: 1 } : {}),
+  },
+  {
     id: 'albapipe',
     name: 'AlbaPipe',
     author: { name: 'miguelleonmanzano', url: 'https://github.com/miguelleonmanzano' },

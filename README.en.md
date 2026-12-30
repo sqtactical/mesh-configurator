@@ -7,7 +7,7 @@
 **Configure your Meshtastic board, get the shopping list and build it step by step in 3D.**<br>
 It runs in your browser, in English and Spanish, with nothing to install.
 
-![Boards](https://img.shields.io/badge/boards-10-2ea043)
+![Boards](https://img.shields.io/badge/boards-11-2ea043)
 ![CI](https://github.com/sqtactical/mesh-configurator/actions/workflows/check-boards.yml/badge.svg?branch=main)
 ![License](https://img.shields.io/badge/code-AGPL--3.0-1f6feb)
 
@@ -43,6 +43,7 @@ It runs in your browser, in English and Spanish, with nothing to install.
 | **[Albatastic Micro](https://sqtactical.github.io/mesh-configurator/?board=micro&lang=en)** | 1 W pocket node | V1.0, V1.1 | [sqtactical](https://github.com/sqtactical/PCB-Albatastic-micro) |
 | **[Scho Ka Mesh](https://sqtactical.github.io/mesh-configurator/?board=schoka&lang=en)** | Inside a Scho-Ka-Kola tin | V1.0 | [sqtactical](https://github.com/sqtactical/Scho-Ka-Mesh) |
 | **[FakeTec 2.4G](https://sqtactical.github.io/mesh-configurator/?board=faketec24&lang=en)** | 2.4 GHz node, Heltec V3 size | V2.1 | [sqtactical](https://github.com/sqtactical/FakeTec_2.4G) |
+| **[FakeTec 5.8G](https://sqtactical.github.io/mesh-configurator/?board=faketec58&lang=en)** | Experimental: 5.8 GHz FSK, no firmware yet | V1.0 | [sqtactical](https://github.com/sqtactical/FakeTec_5.8G) |
 | **[AlbaPipe](https://sqtactical.github.io/mesh-configurator/?board=albapipe&lang=en)** | Solar node in a PVC tube | V2.2 | [miguelleonmanzano](https://github.com/miguelleonmanzano/Albapipe-Meshtastic-Node) |
 | **[Albatastic PRO](https://sqtactical.github.io/mesh-configurator/?board=albatasticpro&lang=en)** | Highly configurable solar station | V1.2, V1.2 Mini 10×10 | [EmilioAL-Git](https://github.com/EmilioAL-Git/PCB-Albatastic-PRO) |
 | **[KeiMesh](https://sqtactical.github.io/mesh-configurator/?board=keimesh&lang=en)** | Pocket messaging with a T9 keypad | V0.1 | [valzzu](https://github.com/valzzu/meshtastic-pcbs/tree/main/KeiMesh) |
